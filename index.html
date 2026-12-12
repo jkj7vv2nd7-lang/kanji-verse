@@ -12,7 +12,7 @@
   <meta property="og:description" content="常用漢字2,136字の3D学習ゲーム。図鑑・空書・冒険クエストで楽しく漢字を学ぼう。">
   <meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/kanji-verse/og-image.jpg">
   <meta property="og:type" content="website">
-  <meta name="app-version" content="2026-12-12-1600">
+  <meta name="app-version" content="2026-12-12-1700">
   <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
   {
     "imports": {
@@ -791,6 +791,7 @@
       .hud-actions { max-width: 100%; justify-content: flex-start; max-height: 38dvh; overflow-y: auto; padding-bottom: 4px; }
       .hud-status { max-width: 100%; }
       .hud-actions { display: none !important; }
+    #hud-menu-toggle, #hud-first-hint { display: none !important; }
       body.hud-menu-open .hud-actions { display: flex !important; }
       .hud-btn { min-height: 44px; padding: 6px 10px; font-size: 13px; }
       .kusho-mini-btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
@@ -3441,6 +3442,7 @@
       body.kusho-open .hud-status,
       body.kusho-open #hud-menu-toggle,
       body.kusho-open .hud-actions { display: none !important; }
+    #hud-menu-toggle, #hud-first-hint { display: none !important; }
       body.kusho-open #kusho-toolbar { justify-content: center; }
       body.kusho-open:not(.kusho-settings-open) #kusho-toolbar > *:not(#btn-kusho-next):not(#btn-kusho-close):not(#btn-kusho-clear):not(#btn-kusho-undo):not(#kusho-settings-toggle) { display: none !important; }
       body.kusho-open.kusho-settings-open #kusho-toolbar { max-height: 46dvh; overflow-y: auto; }
@@ -3512,7 +3514,7 @@
     }
   </style>
 
-  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1600</div>
+  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1700</div>
   <button id="app-update-banner" type="button" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));z-index:90;cursor:pointer;min-height:46px;padding:10px 22px;border-radius:99px;border:none;background:#C93B2B;color:#fff;font-family:sans-serif;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35);">新しい版があります。タップして更新</button>
   <script>
   (function () {
@@ -3623,6 +3625,70 @@
         if (next) next.style.animation = 'next-pulse 1.8s ease-in-out infinite';
       }
     }, 700);
+  })();
+  </script>
+
+  <style>
+    .hud-actions { display: none !important; }
+    #hud-menu-toggle, #hud-first-hint { display: none !important; }
+    #core-dock { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 58; display: none; gap: 10px; }
+    body:not(.on-title):not(.modal-open):not(.kusho-open) #core-dock { display: flex; }
+    #core-dock button { min-height: 56px; padding: 10px 22px; border-radius: 99px; border: 2px solid rgba(45,34,28,.4); background: rgba(250,245,232,.97); color: #231c18; font-family: sans-serif; font-size: 17px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(20,14,10,.3); }
+    #core-dock button.core-main { background: #b3402e; color: #fff7e8; border-color: #8c2f21; }
+    #core-dock button.core-more { min-height: 56px; padding: 10px 16px; font-size: 15px; }
+    #more-sheet { position: fixed; inset: auto 12px max(84px, env(safe-area-inset-bottom)) 12px; z-index: 59; display: none; max-height: 62vh; overflow-y: auto; background: rgba(250,245,232,.98); border: 2px solid rgba(45,34,28,.35); border-radius: 18px; padding: 14px; box-shadow: 0 8px 28px rgba(20,14,10,.35); }
+    #more-sheet.open { display: block; }
+    #more-sheet h3 { margin: 2px 4px 10px; font-family: sans-serif; font-size: 15px; color: #231c18; }
+    #more-sheet .more-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    #more-sheet .more-grid button { min-height: 48px; border-radius: 12px; border: 1.5px solid rgba(45,34,28,.35); background: #fffdf6; color: #231c18; font-family: sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; }
+    @media (max-width: 860px) {
+      #core-dock { left: 12px; right: 12px; transform: none; }
+      #core-dock button { flex: 1; padding: 10px 6px; font-size: 16px; }
+      #core-dock button.core-more { flex: 0 0 74px; }
+    }
+  </style>
+  <div id="core-dock">
+    <button type="button" class="core-main next-pulse" data-core="空書">✏️ 書く</button>
+    <button type="button" data-core="図鑑">📖 覚える</button>
+    <button type="button" data-core="冒険・クエスト">🗺️ 冒険する</button>
+    <button type="button" class="core-more" id="core-more-btn">☰ その他</button>
+  </div>
+  <div id="more-sheet"><h3>その他の機能</h3><div class="more-grid"></div></div>
+  <script>
+  (function () {
+    var sheet = document.getElementById('more-sheet');
+    var grid = sheet.querySelector('.more-grid');
+    function hudButtons() {
+      return Array.from(document.querySelectorAll('.hud-actions button'));
+    }
+    function clickHud(text) {
+      var b = hudButtons().find(function (x) { return x.textContent.includes(text); });
+      if (b) b.click();
+    }
+    document.querySelectorAll('#core-dock [data-core]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        sheet.classList.remove('open');
+        clickHud(b.dataset.core);
+      });
+    });
+    document.getElementById('core-more-btn').addEventListener('click', function () {
+      if (sheet.classList.contains('open')) { sheet.classList.remove('open'); return; }
+      grid.innerHTML = '';
+      hudButtons().forEach(function (src) {
+        if (src.offsetParent === null && getComputedStyle(src).display === 'none') return;
+        var label = src.textContent.trim();
+        if (!label) return;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.addEventListener('click', function () {
+          sheet.classList.remove('open');
+          src.click();
+        });
+        grid.appendChild(b);
+      });
+      sheet.classList.add('open');
+    });
   })();
   </script>
 </body>
