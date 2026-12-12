@@ -3299,5 +3299,47 @@
     refresh();
   })();
   </script>
+
+  <style>
+    body.modal-open .hud-bottom,
+    body.modal-open #hud-menu-toggle,
+    body.modal-open .toast-banner { display: none !important; }
+    .modal-header .modal-close { white-space: nowrap; min-height: 44px; padding: 8px 18px; flex-shrink: 0; }
+    .modal-guide { background: #FFF3D6; border: 1.5px solid #E3C878; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-family: sans-serif; }
+    .modal-guide p { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #5A4310; }
+    .modal-guide button { cursor: pointer; min-height: 44px; padding: 8px 18px; border-radius: 99px; border: none; background: #C93B2B; color: #fff; font-size: 15px; font-weight: 700; }
+  </style>
+  <script>
+  (function () {
+    function syncModal() {
+      var open = document.querySelector('.modal-backdrop.open');
+      document.body.classList.toggle('modal-open', !!open);
+      if (open && open.id === 'modal-retention' && !open.querySelector('.modal-guide')) {
+        var body = open.querySelector('.modal-card');
+        var header = open.querySelector('.modal-header');
+        if (body && header) {
+          var guide = document.createElement('div');
+          guide.className = 'modal-guide';
+          guide.innerHTML = '<p>次にやること：クエストは島のモードで進みます。まずは空書ボードで漢字を書いてみよう。</p><button type="button">▶ 空書ボードへ行く</button>';
+          header.after(guide);
+          guide.querySelector('button').addEventListener('click', function () {
+            var closeBtn = open.querySelector('.modal-close');
+            if (closeBtn) closeBtn.click();
+            setTimeout(function () {
+              document.body.classList.add('hud-menu-open');
+              var btns = document.querySelectorAll('.hud-actions .hud-btn');
+              for (var i = 0; i < btns.length; i++) {
+                var t = btns[i].textContent.replace(/\s+/g, '');
+                if (t.indexOf('空書') >= 0) { btns[i].click(); break; }
+              }
+            }, 350);
+          });
+        }
+      }
+    }
+    new MutationObserver(syncModal).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+    syncModal();
+  })();
+  </script>
 </body>
 </html>
