@@ -1,0 +1,3257 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>漢字アカデミー浮遊島 — Kanji Verse</title>
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="apple-touch-icon.png">
+  <meta name="description" content="常用漢字2,136字を3Dの浮遊島で学ぶ学習ゲーム。学年神社、漢字図鑑、空書の書き順練習、クイズ、VR・カメラ操作対応。">
+  <meta property="og:title" content="漢字アカデミー浮遊島 — Kanji Verse">
+  <meta property="og:description" content="常用漢字2,136字の3D学習ゲーム。図鑑・空書・冒険クエストで楽しく漢字を学ぼう。">
+  <meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/kanji-verse/og-image.jpg">
+  <meta property="og:type" content="website">
+  <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <script src="https://www.gstatic.com/pillowfort/touch-gamepad/v1.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'AcademySerif';
+      src: url('assets/fonts/Spectral-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AcademySerif';
+      src: url('assets/fonts/Spectral-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --washi-bg: rgba(250, 245, 232, 0.93);
+      --washi-dark: rgba(34, 28, 25, 0.88);
+      --ink-main: #231c18;
+      --ink-soft: #5c5045;
+      --vermilion: #c93b2b;
+      --vermilion-glow: #e85842;
+      --gold: #c7932b;
+      --jade: #2b7a68;
+      --indigo: #2c4364;
+      --border-ink: rgba(45, 34, 28, 0.28);
+      --font-jp: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'AcademySerif', Georgia, serif;
+      --font-sans: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Noto Sans JP', 'AcademySerif', sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b2432;
+      font-family: var(--font-sans);
+      color: var(--ink-main);
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+
+    #ink-transition-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* VR Headset Preview Vignette Overlay */
+    #vr-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      background:
+        radial-gradient(ellipse 46% 80% at 26% 50%, transparent 62%, rgba(12, 10, 14, 0.86) 100%),
+        radial-gradient(ellipse 46% 80% at 74% 50%, transparent 62%, rgba(12, 10, 14, 0.86) 100%);
+    }
+    #vr-overlay.active { opacity: 1; }
+    #vr-overlay::after {
+      content: 'VR プレビュー・立体視FOV (92°) / 揺れ軽減ON';
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 18, 22, 0.82);
+      color: #f6e7c1;
+      border: 1px solid rgba(212, 168, 72, 0.55);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    /* Furigana toggle */
+    ruby { ruby-position: over; }
+    ruby rt {
+      font-size: 0.56em;
+      font-weight: 500;
+      color: var(--ink-soft);
+      letter-spacing: 0.02em;
+    }
+    .washi-dark ruby rt, .btn-primary ruby rt, .dark-chip ruby rt {
+      color: #f0d8a8;
+    }
+    .furigana-off ruby rt {
+      display: none;
+    }
+
+    /* HUD Root */
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .washi-panel {
+      background-color: var(--washi-bg);
+      background-image: url('assets/textures/washi_paper.png');
+      background-size: 240px 240px;
+      background-blend-mode: multiply;
+      border: 2px solid var(--border-ink);
+      box-shadow: 0 6px 20px rgba(20, 14, 10, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+      border-radius: 10px;
+      color: var(--ink-main);
+    }
+
+    .washi-dark {
+      background: var(--washi-dark);
+      border: 1.5px solid rgba(218, 178, 92, 0.45);
+      box-shadow: 0 6px 18px rgba(10, 8, 6, 0.35);
+      border-radius: 10px;
+      color: #faf4e6;
+    }
+
+    /* Top Bar */
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding-left: 44px; /* Breathing room for host Play menu on phones/preview */
+    }
+
+    .hud-status {
+      pointer-events: auto;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      max-width: 520px;
+    }
+
+    .zone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--vermilion);
+      border-right: 1.5px solid var(--border-ink);
+      padding-right: 10px;
+    }
+
+    .stat-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .xp-track {
+      width: 74px;
+      height: 8px;
+      background: rgba(35, 28, 24, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+      border: 1px solid rgba(35, 28, 24, 0.2);
+    }
+    .xp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--vermilion), var(--gold));
+      width: 20%;
+      transition: width 0.35s ease;
+    }
+
+    .time-chip {
+      font-size: 12px;
+      color: var(--indigo);
+      background: rgba(44, 67, 100, 0.1);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 700;
+    }
+
+    .hud-actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      max-width: 480px;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      min-height: 38px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background-color: var(--washi-bg);
+      background-image: url('assets/textures/washi_paper.png');
+      background-size: 200px 200px;
+      background-blend-mode: multiply;
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(20, 14, 10, 0.18);
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .hud-btn:hover { transform: translateY(-1px); border-color: var(--vermilion); }
+    .hud-btn:active { transform: translateY(1px); }
+    .hud-btn.active {
+      background-color: var(--vermilion);
+      background-image: none;
+      color: #fffaf0;
+      border-color: #8f2217;
+    }
+    .hud-btn.active ruby rt { color: #ffe5b8; }
+
+    /* Center Inspect Label / Arena Info (anchored upper-center so 3D Kanji Pedestal stays completely unobstructed) */
+    .hud-center-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      margin-bottom: auto;
+      margin-top: 8px;
+    }
+
+    #inspect-banner {
+      display: none;
+      padding: 8px 18px;
+      text-align: center;
+      max-width: 420px;
+    }
+    #inspect-banner.visible { display: block; }
+    .inspect-kanji {
+      font-family: var(--font-jp);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--vermilion);
+      line-height: 1.1;
+    }
+    .inspect-reading {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--indigo);
+      margin-top: 2px;
+    }
+    .inspect-meaning {
+      font-size: 13px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    #arena-bar {
+      display: none;
+      pointer-events: auto;
+      padding: 8px 14px;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 740px;
+    }
+    #arena-bar.visible { display: flex; }
+
+    /* Bottom Dock */
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    .gesture-dock {
+      pointer-events: auto;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .gesture-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(43, 122, 104, 0.14);
+      color: var(--jade);
+      border: 1.5px solid rgba(43, 122, 104, 0.35);
+    }
+    .gesture-pill.grab {
+      background: rgba(201, 59, 43, 0.16);
+      color: var(--vermilion);
+      border-color: rgba(201, 59, 43, 0.45);
+    }
+    .gesture-pill.brush {
+      background: rgba(44, 67, 100, 0.16);
+      color: var(--indigo);
+      border-color: rgba(44, 67, 100, 0.45);
+    }
+
+    .lean-meter {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .lean-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(35, 28, 24, 0.18);
+      transition: transform 0.15s, background-color 0.15s;
+    }
+    .lean-dot.on {
+      background: var(--vermilion);
+      transform: scale(1.25);
+    }
+
+    #crane-dialogue {
+      display: none;
+      pointer-events: auto;
+      padding: 10px 16px;
+      max-width: 440px;
+      border-left: 4px solid var(--vermilion);
+    }
+    #crane-dialogue.visible { display: block; }
+    .crane-title {
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--vermilion);
+      margin-bottom: 3px;
+    }
+    .crane-body {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink-main);
+    }
+
+    body.on-title #hud-root {
+      display: none;
+    }
+
+    /* Title Screen Overlay (Over Live 3D World) */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 248, 232, 0.12), rgba(24, 22, 30, 0.42));
+    }
+    #title-screen.hidden {
+      display: none;
+    }
+
+    .title-card {
+      max-width: 540px;
+      width: 100%;
+      padding: 28px 30px;
+      text-align: center;
+      border-width: 3px;
+      border-color: rgba(164, 52, 36, 0.55);
+      position: relative;
+    }
+    .title-crest {
+      display: inline-block;
+      padding: 3px 14px;
+      border-radius: 99px;
+      background: var(--vermilion);
+      color: #fffaf0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      margin-bottom: 10px;
+    }
+    .title-main {
+      font-family: var(--font-jp);
+      font-size: clamp(28px, 4.5vw, 42px);
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--ink-main);
+      letter-spacing: 0.06em;
+    }
+    .title-sub {
+      font-size: 14px;
+      color: var(--ink-soft);
+      margin: 0 0 20px;
+      line-height: 1.6;
+    }
+
+    .btn-primary {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 32px;
+      border-radius: 10px;
+      border: 2px solid #8c2317;
+      background: linear-gradient(180deg, var(--vermilion-glow), var(--vermilion));
+      color: #fffaf0;
+      font-family: var(--font-jp);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      box-shadow: 0 6px 18px rgba(170, 42, 28, 0.38);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(170, 42, 28, 0.48); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .title-footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    /* Modals (Settings, Calibration, Wrist Portal Menu) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(20, 16, 14, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 20px 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--border-ink);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-title {
+      font-family: var(--font-jp);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--vermilion);
+    }
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px dashed rgba(35, 28, 24, 0.16);
+    }
+    .setting-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .setting-desc {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-top: 2px;
+    }
+
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .portal-card-btn {
+      cursor: pointer;
+      padding: 10px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.85);
+      color: var(--ink-main);
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 14px;
+      text-align: center;
+      transition: transform 0.12s, border-color 0.15s, background-color 0.15s;
+    }
+    .portal-card-btn:hover {
+      border-color: var(--vermilion);
+      background: #fff5e6;
+      transform: translateY(-1px);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 85;
+      padding: 10px 20px;
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 15px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    input[type="range"] {
+      accent-color: var(--vermilion);
+      width: 160px;
+    }
+
+    /* Kūsho Board (空書ボード) HUD Overlay — keeps center 3D board unobstructed */
+    #kusho-top-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      max-width: min(92vw, 820px);
+    }
+    #kusho-top-wrap.visible { display: flex; }
+
+    .kusho-header-bar {
+      pointer-events: auto;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kusho-target-title {
+      font-family: "YuKyokasho", "UD Digi Kyokasho N-R", "Klee One", var(--font-jp);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink-main);
+    }
+
+    .kusho-pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(35, 28, 24, 0.08);
+      padding: 3px;
+      border-radius: 8px;
+    }
+
+    .kusho-mini-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      min-height: 30px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(45, 34, 28, 0.24);
+      background: rgba(255, 252, 244, 0.88);
+      color: var(--ink-main);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .kusho-mini-btn:hover { border-color: var(--vermilion); }
+    .kusho-mini-btn.active {
+      background: var(--vermilion);
+      color: #fffaf0;
+      border-color: #8f2217;
+    }
+    .kusho-mini-btn.active ruby rt { color: #ffe5b8; }
+    .kusho-mini-btn.jade.active {
+      background: var(--jade);
+      border-color: #1c584a;
+    }
+    .kusho-mini-btn.indigo.active {
+      background: var(--indigo);
+      border-color: #1b2c45;
+    }
+
+    #kusho-mistake-bar {
+      display: none;
+      pointer-events: auto;
+      padding: 5px 12px;
+      background: rgba(255, 245, 222, 0.95);
+      border: 1.5px solid #d48823;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #7c3f0b;
+      box-shadow: 0 3px 10px rgba(20, 14, 10, 0.16);
+    }
+    #kusho-mistake-bar.visible { display: block; }
+
+    #kusho-radical-legend {
+      display: none;
+      pointer-events: auto;
+      padding: 5px 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    #kusho-radical-legend.visible { display: flex; }
+    .radical-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .radical-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Right-side Floating Feedback Cards (Nuance Callout, Score Breakdown, Sandbox Result) */
+    #kusho-side-stack {
+      position: fixed;
+      right: max(16px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 42;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: none;
+      max-width: 260px;
+    }
+
+    #kusho-nuance-badge {
+      display: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 18px;
+      color: #fffaf0;
+      background: linear-gradient(135deg, var(--jade), #1e5f50);
+      border: 2px solid #a8f0dc;
+      box-shadow: 0 6px 18px rgba(15, 25, 22, 0.35);
+    }
+    #kusho-nuance-badge.visible { display: block; }
+    #kusho-nuance-badge.warn {
+      background: linear-gradient(135deg, #d96b43, #b5452e);
+      border-color: #ffd0b8;
+    }
+
+    #kusho-score-card, #kusho-sandbox-card {
+      display: none;
+      pointer-events: auto;
+      padding: 12px 14px;
+      width: 248px;
+    }
+    #kusho-score-card.visible, #kusho-sandbox-card.visible { display: block; }
+
+    .score-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .score-big-num {
+      font-family: var(--font-jp);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--vermilion);
+      line-height: 1;
+    }
+    .hanko-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border: 3px solid #c92a1d;
+      color: #c92a1d;
+      font-family: "YuKyokasho", var(--font-jp);
+      font-size: 22px;
+      font-weight: 700;
+      border-radius: 4px;
+      transform: rotate(-8deg);
+      background: rgba(201, 42, 29, 0.08);
+    }
+    .score-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 3px 8px;
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin-bottom: 8px;
+    }
+    .score-grid strong { color: var(--ink-main); }
+
+    .kusho-bottom-dock {
+      display: none;
+      pointer-events: auto;
+      padding: 6px 10px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 0 auto;
+      max-width: min(96vw, 1180px);
+    }
+    .kusho-bottom-dock.visible { display: flex; }
+
+    .toast-banner {
+      top: 174px;
+      bottom: auto;
+    }
+
+    @media (max-width: 860px) {
+      .hud-top { padding-left: 40px; flex-wrap: wrap; }
+      .hud-actions { max-width: 100%; justify-content: flex-start; max-height: 38dvh; overflow-y: auto; padding-bottom: 4px; }
+      .hud-status { max-width: 100%; }
+      .hud-btn { min-height: 44px; padding: 6px 10px; font-size: 13px; }
+      .kusho-mini-btn { min-height: 36px; padding: 5px 8px; font-size: 12px; }
+      .hud-bottom {
+        flex-direction: column;
+        align-items: center;
+        padding-bottom: 4px;
+      }
+      .gesture-dock { justify-content: center; }
+      #kusho-side-stack { top: auto; bottom: 130px; transform: none; right: 10px; }
+      .toast-banner { top: auto; bottom: 92px; font-size: 13px; padding: 7px 14px; max-width: 90vw; }
+    }
+
+    /* New Curriculum, Zukan, Twins, Placement & 3D Zone Panels */
+    .modal-card.wide { max-width: 780px; }
+    .kanken-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: var(--indigo);
+      color: #fffaf0;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .curr-pub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(35, 28, 24, 0.18);
+    }
+    .curr-quick-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .curr-grade-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .curr-grade-card {
+      background: rgba(255, 252, 244, 0.92);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .curr-grade-card.active {
+      box-shadow: 0 0 0 2px var(--vermilion);
+      background: #fff8ea;
+    }
+    .curr-grade-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .curr-grade-name {
+      font-family: var(--font-jp);
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .curr-grade-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+    .curr-mini-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(35, 28, 24, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .curr-mini-bar > div { height: 100%; border-radius: 99px; transition: width 0.3s; }
+    .curr-grade-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .milestone-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+    }
+    .milestone-chip {
+      padding: 8px 6px;
+      border-radius: 8px;
+      border: 1.5px dashed rgba(35, 28, 24, 0.25);
+      background: rgba(255, 252, 244, 0.55);
+      text-align: center;
+      opacity: 0.65;
+    }
+    .milestone-chip.unlocked {
+      border-style: solid;
+      border-color: var(--gold);
+      background: #fff7df;
+      opacity: 1;
+      box-shadow: 0 3px 10px rgba(199, 147, 43, 0.22);
+    }
+
+    .zukan-filter-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .zukan-select {
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border-ink);
+      background: #fffdf7;
+      color: var(--ink-main);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font-sans);
+    }
+    .zukan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+    }
+    .zukan-card {
+      background: rgba(255, 252, 244, 0.9);
+      border: 1.5px solid var(--border-ink);
+      border-radius: 8px;
+      padding: 7px;
+      text-align: center;
+    }
+    .zukan-card.mastered {
+      border-color: var(--gold);
+      background: #fff9e6;
+    }
+    .zukan-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--ink-soft);
+    }
+    .zukan-star-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: #b5a798;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .zukan-star-btn.on { color: #e5a01d; }
+    .zukan-char {
+      font-family: var(--font-jp);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.15;
+    }
+    .zukan-reading {
+      font-size: 11px;
+      color: var(--indigo);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .zukan-meta {
+      font-size: 10.5px;
+      color: var(--ink-soft);
+    }
+
+    .weak-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(201, 59, 43, 0.35);
+      background: rgba(255, 246, 238, 0.92);
+    }
+    .weak-char {
+      font-family: var(--font-jp);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--vermilion);
+      width: 44px;
+      text-align: center;
+    }
+
+    .fuhyo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .fuhyo-card {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.92);
+      text-align: center;
+    }
+
+    .twins-compare {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .twin-box {
+      flex: 1 1 200px;
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.94);
+      text-align: center;
+    }
+    .twin-big {
+      font-family: "YuKyokasho", var(--font-jp);
+      font-size: 62px;
+      font-weight: 700;
+      color: var(--vermilion);
+      line-height: 1.1;
+    }
+    .twin-rad {
+      display: inline-block;
+      margin: 4px 0;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(43, 122, 104, 0.14);
+      color: var(--jade);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .twin-vs {
+      display: flex;
+      align-items: center;
+      font-family: var(--font-jp);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .twin-tip {
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #fff5db;
+      border: 1.5px solid #d4a238;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .twin-quiz-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(44, 67, 100, 0.08);
+      border: 1.5px solid rgba(44, 67, 100, 0.22);
+      text-align: center;
+    }
+
+    /* Floating Zone Action Panels (Alchemy, Constellation, Zukan Room, Prefecture Map, Exam Boss Gate) */
+    .zone-action-panel {
+      display: none;
+      pointer-events: auto;
+      position: fixed;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 44;
+      width: min(94vw, 760px);
+      padding: 10px 14px;
+      text-align: center;
+    }
+    .zone-action-panel.visible { display: block; }
+    .zone-chip-rack {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    /* =====================================================================
+       Wrist-Watch Hologram Projection Animation & Smooth UI Polish
+       ===================================================================== */
+    #modal-wrist {
+      display: flex;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      backdrop-filter: blur(0px);
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s ease, backdrop-filter 0.3s ease;
+    }
+    #modal-wrist.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+    #modal-wrist .modal-card {
+      position: relative;
+      overflow-x: hidden;
+      transform: scale(0.84) translateY(22px);
+      opacity: 0;
+      border-color: rgba(91, 227, 199, 0.72);
+      box-shadow: 0 0 28px rgba(91, 227, 199, 0.28), 0 10px 30px rgba(10, 18, 26, 0.42);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+    }
+    #modal-wrist.open .modal-card {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+    #modal-wrist .modal-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(91, 227, 199, 0.06) 0px,
+        rgba(91, 227, 199, 0.06) 2px,
+        transparent 2px,
+        transparent 6px
+      );
+      opacity: 0.75;
+    }
+
+    /* =====================================================================
+       Japanese TTS Speaker Orbs, On/Kun Crystal & Leaf Badges, Okurigana,
+       Pitch & Mora Stepping Stones, Transcript Bar, Homophone Alert & Dojo
+       ===================================================================== */
+    .tts-orb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid #2b7a68;
+      background: radial-gradient(circle at 35% 30%, #e0fff7, #8de6d0);
+      color: #16493e;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(43, 122, 104, 0.28);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      vertical-align: middle;
+      flex-shrink: 0;
+    }
+    .tts-orb-btn.sm {
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
+    .tts-orb-btn:hover { transform: scale(1.1); box-shadow: 0 3px 12px rgba(43, 122, 104, 0.45); }
+    .tts-orb-btn.speaking {
+      animation: ttsPulse 0.65s ease-out;
+      background: radial-gradient(circle at 35% 30%, #fff7cc, #ffd54f);
+      border-color: #c7932b;
+    }
+    @keyframes ttsPulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(43, 122, 104, 0.65); }
+      70% { transform: scale(1.16); box-shadow: 0 0 0 10px rgba(43, 122, 104, 0); }
+      100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(43, 122, 104, 0); }
+    }
+
+    /* On-yomi (Cool Blue Crystal Badge) vs Kun-yomi (Warm Amber Leaf Badge) */
+    .reading-badges-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .reading-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .reading-kind-label {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      min-width: 44px;
+      text-align: center;
+    }
+    .reading-kind-label.on { background: #1e6091; color: #eef8ff; }
+    .reading-kind-label.kun { background: #b5651d; color: #fff8eb; }
+
+    .reading-badge-on {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: linear-gradient(135deg, #d8f1ff, #b2e0fb);
+      border: 1.5px solid #2b82b8;
+      color: #0e3c5c;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .reading-badge-kun {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 14px 4px 14px 4px;
+      background: linear-gradient(135deg, #fff1cf, #f9d89c);
+      border: 1.5px solid #c98126;
+      color: #5e3307;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .reading-badge-on.inline, .reading-badge-kun.inline {
+      font-size: 12px;
+      padding: 1px 7px;
+    }
+    .reading-badge-locked {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(35, 28, 24, 0.08);
+      border: 1px dashed rgba(35, 28, 24, 0.28);
+      color: var(--ink-soft);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    /* Soft green Okurigana highlight */
+    .okurigana-hi {
+      color: #1d7a46;
+      background: rgba(88, 196, 132, 0.24);
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .okuri-kana { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+
+    .zukan-reading-pills {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      flex-wrap: wrap;
+      margin: 2px 0;
+    }
+    .mini-on-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 99px;
+      background: #d8f1ff;
+      color: #134a70;
+      border: 1px solid #6bb5e0;
+    }
+    .mini-kun-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 8px 3px 8px 3px;
+      background: #fff0cb;
+      color: #6b3b09;
+      border: 1px solid #d49642;
+    }
+
+    /* Pitch & Mora Stepping Stones Visualizer */
+    .mora-visualizer {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 3px;
+      flex-wrap: wrap;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.9);
+      border: 1.5px solid rgba(45, 34, 28, 0.2);
+    }
+    .mora-visualizer.compact { padding: 4px 8px; }
+    .mora-stone {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 26px;
+      padding: 3px 5px;
+      border-radius: 8px;
+      background: rgba(44, 67, 100, 0.1);
+      border: 1.5px solid rgba(44, 67, 100, 0.24);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-main);
+      transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .mora-stone.high { transform: translateY(-5px); border-color: #2b82b8; }
+    .mora-stone.low { transform: translateY(1px); }
+    .mora-pitch-bar {
+      width: 14px;
+      height: 3px;
+      border-radius: 99px;
+      margin-bottom: 2px;
+      background: #9bb5cc;
+    }
+    .mora-stone.high .mora-pitch-bar { background: #e85842; }
+    .mora-stone.active {
+      background: linear-gradient(180deg, #ffe082, #ffca28);
+      border-color: #c93b2b;
+      color: #231c18;
+      box-shadow: 0 0 12px rgba(255, 202, 40, 0.78);
+      transform: translateY(-7px) scale(1.12);
+    }
+    .mora-dot { color: var(--ink-soft); font-weight: 700; align-self: center; }
+
+    /* Global Subtitle / Furigana Transcript Bar */
+    #tts-transcript-bar {
+      display: none;
+      position: fixed;
+      bottom: max(70px, calc(env(safe-area-inset-bottom) + 66px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 84;
+      padding: 8px 14px;
+      max-width: min(92vw, 560px);
+      text-align: center;
+      pointer-events: auto;
+      border-color: rgba(91, 227, 199, 0.65);
+    }
+    #tts-transcript-bar.visible { display: block; }
+    .transcript-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 5px;
+    }
+    .transcript-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--jade);
+      color: #fffaf0;
+    }
+    .transcript-text {
+      font-family: var(--font-jp);
+      font-size: 16px;
+      font-weight: 700;
+      color: #fffaf0;
+    }
+
+    /* Homophone Alert Popup */
+    #homophone-alert-popup {
+      display: none;
+      position: fixed;
+      top: 72px;
+      right: max(16px, env(safe-area-inset-right));
+      z-index: 86;
+      width: min(92vw, 370px);
+      padding: 12px 14px;
+      pointer-events: auto;
+      border: 2px solid #d48823;
+      background: rgba(255, 250, 236, 0.97);
+    }
+    #homophone-alert-popup.visible { display: block; }
+    .homo-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #8c4408;
+      margin-bottom: 8px;
+    }
+    .homo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+    }
+    .homo-item {
+      padding: 7px;
+      border-radius: 8px;
+      background: #fffdf7;
+      border: 1.5px solid rgba(45, 34, 28, 0.18);
+      text-align: center;
+    }
+    .homo-tip {
+      margin-top: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    /* Audio Dojo Mini-Games & Zukan Inspector */
+    .dojo-mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .crystal-stage {
+      padding: 14px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 50% 40%, rgba(100, 216, 255, 0.24), rgba(26, 120, 194, 0.08));
+      border: 2px solid rgba(43, 130, 184, 0.45);
+      text-align: center;
+      transition: transform 0.25s ease, background 0.25s ease;
+    }
+    .crystal-stage.shattered {
+      background: radial-gradient(circle at 50% 40%, rgba(255, 224, 130, 0.32), rgba(43, 122, 104, 0.12));
+      border-color: var(--jade);
+    }
+    .crystal-kanji {
+      font-family: "YuKyokasho", var(--font-jp);
+      font-size: 72px;
+      font-weight: 700;
+      color: #0e3c5c;
+      line-height: 1.1;
+      text-shadow: 0 0 18px rgba(100, 216, 255, 0.7);
+    }
+    .crystal-status {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--indigo);
+      margin-top: 4px;
+    }
+    .bubble-field {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .phonetic-bubble-btn {
+      cursor: pointer;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 2px solid #2b82b8;
+      background: linear-gradient(180deg, #eefaff, #c8ecff);
+      color: #0e3c5c;
+      font-family: var(--font-jp);
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(26, 120, 194, 0.22);
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .phonetic-bubble-btn.sm { padding: 7px 14px; font-size: 14px; }
+    .phonetic-bubble-btn:hover { transform: translateY(-2px) scale(1.04); background: #fff5d6; border-color: var(--vermilion); }
+
+    .context-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 8px;
+    }
+    .context-card {
+      cursor: pointer;
+      padding: 10px;
+      border-radius: 10px;
+      border: 2px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.92);
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .context-card.selected { border-color: var(--vermilion); background: #fff6e5; transform: translateY(-2px); }
+    .context-card.solved { border-color: var(--jade); background: #ecfaf4; }
+    .context-slot-answer {
+      margin-top: 5px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .treasure-shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .treasure-slot-btn {
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.9);
+      text-align: center;
+    }
+    .treasure-slot-btn.opened { border-color: var(--gold); background: #fff7df; }
+    .treasure-slot-btn.selected { box-shadow: 0 0 0 2px var(--vermilion); }
+    .treasure-stage {
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(255, 250, 236, 0.95);
+      border: 2px solid rgba(199, 147, 43, 0.55);
+      text-align: center;
+    }
+    .treasure-story-card {
+      margin: 8px auto 0;
+      max-width: 520px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: #fffdf7;
+      border: 1px dashed rgba(199, 147, 43, 0.55);
+      text-align: left;
+    }
+
+    .dictation-card {
+      padding: 14px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.95);
+      border: 2px solid var(--border-ink);
+      text-align: center;
+    }
+    .speed-haiku-card {
+      padding: 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fffdf7, #fff1da);
+      border: 2px solid var(--vermilion);
+      text-align: center;
+    }
+    .speed-haiku-text {
+      font-family: var(--font-jp);
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+    .speed-highlight-kanji {
+      display: inline-block;
+      padding: 0 8px;
+      margin: 0 3px;
+      border-radius: 8px;
+      background: var(--vermilion);
+      color: #fffaf0;
+      box-shadow: 0 0 14px rgba(201, 59, 43, 0.48);
+    }
+
+    .builder-workbench {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .builder-slot {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      border: 2.5px dashed var(--border-ink);
+      background: rgba(255, 252, 244, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-jp);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .builder-slot.filled {
+      border-style: solid;
+      border-color: var(--vermilion);
+      background: #fff6e5;
+      color: var(--vermilion);
+    }
+    .builder-result-banner {
+      padding: 10px;
+      border-radius: 10px;
+      background: #ecfaf4;
+      border: 2px solid var(--jade);
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .builder-block-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 6px;
+    }
+    .builder-block-btn {
+      cursor: pointer;
+      height: 48px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background: rgba(255, 252, 244, 0.94);
+      font-family: var(--font-jp);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink-main);
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .builder-block-btn:hover { transform: translateY(-2px); border-color: var(--vermilion); background: #fff5e2; }
+
+    .zukan-inspector-panel { display: flex; flex-direction: column; gap: 10px; }
+    .inspector-hero {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.94);
+      border: 1.5px solid var(--border-ink);
+    }
+    .inspector-big-char {
+      font-family: "YuKyokasho", var(--font-jp);
+      font-size: 68px;
+      font-weight: 700;
+      color: var(--vermilion);
+      line-height: 1.05;
+    }
+    .inspector-section {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.9);
+      border: 1.5px solid rgba(45, 34, 28, 0.2);
+    }
+    .inspector-ex-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 4px 0;
+    }
+    .tone-meaning-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #eef6ff;
+      border: 1.5px solid #5c8ec4;
+    }
+    .pron-check-box { background: #fbf8ef; border-style: dashed; }
+    .pron-status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .pron-status-pill.ok { background: #dcf5e8; color: #196943; }
+    .pron-status-pill.flagged { background: #ffe4dc; color: #b52c1b; }
+
+    /* 3-Axis Mastery Bars (読み・書き・用法) */
+    .axis-mini-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 4px 0 3px;
+    }
+    .axis-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    .axis-track {
+      flex: 1;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(35, 28, 24, 0.12);
+      overflow: hidden;
+    }
+    .axis-track.lg { height: 8px; margin-top: 2px; }
+    .axis-fill { height: 100%; border-radius: 99px; transition: width 0.25s ease; }
+    .axis-fill.read { background: linear-gradient(90deg, #2b82b8, #58b8eb); }
+    .axis-fill.write { background: linear-gradient(90deg, #c93b2b, #f07d52); }
+    .axis-fill.usage { background: linear-gradient(90deg, #2b7a68, #5be3c7); }
+    .axis-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+
+    /* Living Village & Contextual Kanji Mini-Games */
+    .village-sign-board {
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: rgba(255, 252, 244, 0.96);
+      border: 2px solid var(--border-ink);
+    }
+    .village-sentence-box {
+      margin: 10px 0 6px;
+      padding: 12px 14px;
+      border-radius: 9px;
+      background: #fff9ec;
+      border: 1.5px dashed rgba(199, 147, 43, 0.65);
+      font-family: var(--font-jp);
+      font-size: clamp(16px, 2.3vw, 20px);
+      font-weight: 700;
+      line-height: 1.65;
+      color: var(--ink-main);
+    }
+    .village-blank-slot {
+      display: inline-block;
+      padding: 0 8px;
+      margin: 0 2px;
+      border-radius: 6px;
+      background: rgba(201, 59, 43, 0.14);
+      border-bottom: 3px solid var(--vermilion);
+      color: var(--vermilion);
+    }
+    .usage-clue-mark {
+      background: #ffe082;
+      color: #231c18;
+      padding: 1px 5px;
+      border-radius: 5px;
+      box-shadow: 0 0 0 2px rgba(212, 162, 56, 0.45);
+    }
+    .village-feedback-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f5fbf8;
+      border: 1.5px solid var(--jade);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .okuri-tile-btn {
+      cursor: pointer;
+      min-width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      border: 2px solid var(--border-ink);
+      background: #fffdf7;
+      font-family: var(--font-jp);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink-main);
+      transition: transform 0.14s, background 0.14s;
+    }
+    .okuri-tile-btn:hover { transform: translateY(-3px); border-color: var(--vermilion); background: #fff3dc; }
+    .okuri-tile-btn.removed { opacity: 0.35; text-decoration: line-through; border-style: dashed; }
+    .okuri-tile-btn.fixed { border-color: var(--jade); background: #e2f7ee; color: #196943; }
+    .bridge-island-btn {
+      cursor: pointer;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 3px solid var(--jade);
+      background: radial-gradient(circle at 35% 30%, #ffffff, #d9f3e8);
+      font-family: var(--font-jp);
+      font-weight: 700;
+      color: var(--ink-main);
+      box-shadow: 0 5px 12px rgba(43, 122, 104, 0.25);
+      transition: transform 0.14s, border-color 0.14s;
+    }
+    .bridge-island-btn.selected {
+      transform: scale(1.12);
+      border-color: var(--vermilion);
+      background: radial-gradient(circle at 35% 30%, #fffaf0, #ffe082);
+    }
+    .real-sign-card {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.96);
+      border: 1.5px solid var(--border-ink);
+    }
+    .newspaper-sheet {
+      padding: 14px 16px;
+      border-radius: 8px;
+      background: #f6f0e2;
+      border: 2px solid #3a3028;
+      box-shadow: inset 0 0 18px rgba(58, 48, 40, 0.08);
+    }
+    .proof-word-btn {
+      cursor: pointer;
+      border: none;
+      background: rgba(201, 59, 43, 0.08);
+      border-bottom: 2px dotted rgba(201, 59, 43, 0.55);
+      padding: 0 4px;
+      margin: 0 2px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: 700;
+      color: inherit;
+    }
+    .proof-word-btn:hover { background: rgba(255, 213, 79, 0.35); }
+    .proof-word-btn.circled {
+      background: #ffe9e4;
+      border: 2px solid var(--vermilion);
+      color: var(--vermilion);
+      border-radius: 99px;
+      padding: 0 7px;
+    }
+    .story-scroll-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.78);
+      border: 1.5px dashed rgba(45, 34, 28, 0.25);
+    }
+    .story-scroll-card.unlocked {
+      background: linear-gradient(135deg, #fffdf7, #fff4dc);
+      border: 2px solid var(--gold);
+    }
+
+    /* Action & Motion Mini-Game Suite (アクション道場) */
+    .action-settings-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 9px;
+      background: rgba(255, 252, 244, 0.92);
+      border: 1.5px solid var(--border-ink);
+    }
+    .action-setting-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .action-setting-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+    .action-games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 9px;
+    }
+    .action-game-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 252, 244, 0.95);
+      border: 1.5px solid var(--border-ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .action-game-card.boss-card {
+      border: 2px solid var(--vermilion);
+      background: linear-gradient(135deg, #fff8ed, #ffe9e2);
+    }
+    .action-card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .action-card-icon {
+      font-size: 26px;
+      line-height: 1.1;
+    }
+    .action-card-title {
+      font-family: var(--font-jp);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+    .action-card-tag {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--jade);
+    }
+    .action-card-desc {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-soft);
+    }
+    .action-fav-btn {
+      cursor: pointer;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-ink);
+      background: #fffdf7;
+      font-size: 17px;
+      line-height: 1;
+      color: #a69888;
+      flex-shrink: 0;
+    }
+    .action-fav-btn.on {
+      border-color: var(--gold);
+      background: #fff4cf;
+      color: #d48c00;
+    }
+    .action-stage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .action-canvas-wrap {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2.5px solid #3a2d24;
+      background: #182334;
+      box-shadow: 0 8px 22px rgba(15, 12, 18, 0.35);
+    }
+    #action-stage-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .action-stage-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .warmup-panel, .summary-card, .review-scroll-box {
+      padding: 14px 16px;
+      border-radius: 11px;
+      background: rgba(255, 252, 244, 0.96);
+      border: 2px solid var(--border-ink);
+    }
+    .warmup-panel { text-align: center; }
+    .summary-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .summary-metric {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fff8ea;
+      border: 1px solid rgba(199, 147, 43, 0.45);
+      text-align: center;
+    }
+    .summary-metric span {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+    .summary-metric strong {
+      font-family: var(--font-jp);
+      font-size: 18px;
+      color: var(--ink-main);
+    }
+    .summary-kanji-section {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: #fdfaf2;
+      border: 1px dashed rgba(45, 34, 28, 0.22);
+    }
+    .summary-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .summary-kanji-chip {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-family: var(--font-jp);
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .summary-kanji-chip small { font-size: 11px; font-family: var(--font-sans); }
+    .summary-kanji-chip.ok { background: #e3f7ee; color: #196943; border: 1px solid #2b7a68; }
+    .summary-kanji-chip.miss { background: #ffe8e3; color: #b52c1b; border: 1px solid #c93b2b; }
+    .brush-unlock-banner {
+      margin-bottom: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #fff3cf, #ffe0eb);
+      border: 2px solid var(--gold);
+      font-size: 13px;
+      text-align: center;
+      color: var(--ink-main);
+    }
+    .review-scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: #fffdf7;
+      border: 1.5px solid rgba(45, 34, 28, 0.2);
+    }
+    .review-big-char {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      background: #fff4df;
+      border: 1.5px solid var(--vermilion);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-jp);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--vermilion);
+    }
+
+    /* Retention, SRS, Tower, Blitz, Capsules, Etymology & Island Today */
+    .ret-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 251, 240, 0.94);
+      border: 1.5px solid rgba(45, 34, 28, 0.22);
+      margin-bottom: 10px;
+    }
+    .ret-card {
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: rgba(255, 253, 247, 0.94);
+      border: 1.5px solid rgba(45, 34, 28, 0.2);
+    }
+    .ret-card.ready { border-color: var(--jade); background: #eefaf4; }
+    .ret-card.done { opacity: 0.78; background: #f3efe6; }
+    .ret-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(45, 34, 28, 0.08);
+      color: var(--ink-main);
+    }
+    .ret-pill.gold { background: #fff0c2; color: #7a4b00; border: 1px solid #d4a238; }
+    .ret-pill.jade { background: #daf5ec; color: #165e4d; border: 1px solid #2b7a68; }
+    .ret-pill.crimson { background: #ffe4df; color: #9c2416; border: 1px solid #c93b2b; }
+    .ret-pill.indigo { background: #e1e8f8; color: #1f3354; border: 1px solid #455a9c; }
+    .ret-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(45, 34, 28, 0.12);
+      overflow: hidden;
+      margin-top: 7px;
+    }
+    .ret-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2b7a68, #5be3c7);
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+    .ret-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 8px;
+    }
+    .ret-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+    }
+    .ret-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 6px;
+    }
+    .ret-mini-tile {
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(45, 34, 28, 0.06);
+      border: 1px dashed rgba(45, 34, 28, 0.24);
+      text-align: center;
+      opacity: 0.72;
+    }
+    .ret-mini-tile.unlocked {
+      opacity: 1;
+      background: #fff9e6;
+      border: 1.5px solid var(--gold);
+    }
+    .ret-modifier-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #fff4df, #ffe8ee);
+      border: 2px solid var(--vermilion);
+      margin-bottom: 10px;
+    }
+    .ret-notice-ok {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: #ecfaf4;
+      border: 1.5px solid var(--jade);
+      color: #165e4d;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .ret-powerup-btn {
+      cursor: pointer;
+      padding: 12px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--gold);
+      background: linear-gradient(180deg, #fffdf7, #fff3d6);
+      text-align: center;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .ret-powerup-btn:hover { transform: translateY(-3px); border-color: var(--vermilion); }
+    .ret-choice-grid {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ret-tablet-stage {
+      padding: 16px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #e8e2d6, #d4ccc0);
+      border: 2px solid #7a6c5e;
+      text-align: center;
+    }
+    .ret-stone-tablet {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 112px;
+      height: 112px;
+      border-radius: 14px;
+      background: radial-gradient(circle at 35% 30%, #f5f0e4, #bfb6a6);
+      border: 3px solid #6b6054;
+      font-family: "YuKyokasho", var(--font-jp);
+      font-size: 64px;
+      font-weight: 700;
+      color: #2c241e;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.22);
+      transition: opacity 0.2s ease, filter 0.2s ease;
+    }
+    .ret-comic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+    }
+    .ret-comic-panel {
+      padding: 7px;
+      border-radius: 9px;
+      background: #faf5ea;
+      border: 1.5px solid rgba(45, 34, 28, 0.18);
+      text-align: center;
+    }
+    .ret-comic-era { font-size: 11px; font-weight: 700; color: var(--indigo); margin-bottom: 4px; }
+    .ret-comic-cap { font-size: 11px; color: var(--ink-soft); margin-top: 4px; font-weight: 600; }
+    .island-today-hero {
+      padding: 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e8f8f1, #fff4df, #ffeaf0);
+      border: 2px solid var(--jade);
+      text-align: center;
+    }
+    .ret-stat-box {
+      padding: 12px 10px;
+      border-radius: 10px;
+      background: #fffdf7;
+      border: 1.5px solid rgba(45, 34, 28, 0.18);
+      text-align: center;
+    }
+    .ret-stat-num { font-size: 22px; font-weight: 700; color: var(--vermilion); }
+    .ret-stat-lbl { font-size: 11.5px; color: var(--ink-soft); margin-top: 2px; font-weight: 600; }
+
+    /* VR Comfort Vignette & Live QA Readiness Overlay */
+    #comfort-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(10, 14, 22, 0) 48%, rgba(10, 14, 22, 0.88) 100%);
+      transition: opacity 0.14s ease-out;
+    }
+    #qa-readiness-overlay {
+      position: fixed;
+      right: 16px;
+      bottom: 84px;
+      z-index: 32;
+      width: 268px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(20, 24, 34, 0.92);
+      color: #f8f5ec;
+      border: 1.5px solid rgba(91, 227, 199, 0.55);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      display: none;
+      pointer-events: auto;
+    }
+    #qa-readiness-overlay.open { display: block; }
+
+    /* 4-Tier Grading Strictness & Tolerance Slider */
+    .kusho-strict-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      background: rgba(44, 67, 100, 0.10);
+      border: 1px solid rgba(44, 67, 100, 0.25);
+    }
+    #kusho-strict-slider {
+      width: 94px;
+      accent-color: #c93b2b;
+      cursor: pointer;
+    }
+    #kusho-strict-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--vermilion);
+      min-width: 58px;
+      text-align: center;
+    }
+
+    /* Gentle Mode Encouraging Animated Tip */
+    #kusho-gentle-tip {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(255, 250, 232, 0.96), rgba(226, 252, 245, 0.96));
+      border: 2px solid #2ec4a6;
+      color: #164e42;
+      font-size: 13px;
+      box-shadow: 0 8px 22px rgba(46, 196, 166, 0.28);
+      animation: gentlePop 0.35s ease-out;
+    }
+    #kusho-gentle-tip.visible { display: block; }
+    @keyframes gentlePop {
+      from { opacity: 0; transform: translateY(8px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Interactive Developer Stroke Debugger Overlay */
+    #stroke-debugger-overlay {
+      position: fixed;
+      left: 16px;
+      bottom: 86px;
+      z-index: 34;
+      width: 318px;
+      max-height: 58vh;
+      overflow-y: auto;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 20, 30, 0.93);
+      color: #f3f7ff;
+      border: 1.5px solid rgba(0, 229, 255, 0.65);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      font-size: 11.5px;
+      display: none;
+      pointer-events: auto;
+    }
+    #stroke-debugger-overlay.open { display: block; }
+    .dbg-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+    .dbg-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 10.5px;
+    }
+
+    /* Real-Time Weather & Time-of-Day + Photo Mode Panel */
+    #photo-weather-panel {
+      position: fixed;
+      right: 16px;
+      top: 74px;
+      z-index: 33;
+      width: 316px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      display: none;
+      pointer-events: auto;
+    }
+    #photo-weather-panel.open { display: block; }
+    #photo-mode-bar {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 40;
+      display: none;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 99px;
+      background: rgba(24, 20, 18, 0.82);
+      border: 1.5px solid rgba(255, 213, 79, 0.65);
+      pointer-events: auto;
+    }
+    body.photo-mode-active #hud-root,
+    body.photo-mode-active #kusho-side-stack,
+    body.photo-mode-active #qa-readiness-overlay,
+    body.photo-mode-active #stroke-debugger-overlay {
+      display: none !important;
+    }
+    body.photo-mode-active #photo-mode-bar {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <canvas id="ink-transition-canvas"></canvas>
+  <div id="vr-overlay"></div>
+  <div id="comfort-vignette"></div>
+  <div id="qa-readiness-overlay">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,0.16);padding-bottom:4px;">
+      <strong style="font-size:12px;color:#5be3c7;">🚦 QAリリース準備チェック</strong>
+      <button id="btn-close-qa-overlay" type="button" style="background:none;border:none;color:#ffd54f;cursor:pointer;font-weight:700;font-size:12px;">✕</button>
+    </div>
+    <div id="qa-readiness-body"></div>
+  </div>
+
+  <!-- Guest Quick-Play 2-Minute Demo Countdown Banner -->
+  <div id="guest-demo-banner">
+    <span>⚡ ゲスト2分体験モード</span>
+    <span>残り <strong id="guest-demo-timer">2:00</strong></span>
+    <button id="btn-guest-exit" class="kusho-mini-btn active" type="button" style="padding:2px 8px;font-size:11px;">プロファイル作成</button>
+  </div>
+
+  <!-- Live Title Screen Overlay -->
+  <div id="title-screen">
+    <div class="washi-panel title-card">
+      <div class="title-crest" id="title-crest-el">浮遊島アカデミー・空間漢字学習</div>
+      <h1 class="title-main" id="title-main-el"><ruby>漢字<rt>かんじ</rt></ruby>アカデミー<ruby>浮遊島<rt>ふゆうとう</rt></ruby></h1>
+      <p class="title-sub">
+        <ruby>温<rt>あたた</rt></ruby>かな<ruby>陽光<rt>ようこう</rt></ruby>と<ruby>風<rt>かぜ</rt></ruby>に<ruby>包<rt>つつ</rt></ruby>まれた<ruby>空<rt>そら</rt></ruby>の<ruby>学舎<rt>まなびや</rt></ruby>。<br>
+        <ruby>空中<rt>くうちゅう</rt></ruby><ruby>筆画<rt>ひっかく</rt></ruby>「<ruby>空書<rt>くうしょ</rt></ruby>ボード」・<ruby>記憶<rt>きおく</rt></ruby>の<ruby>島<rt>しま</rt></ruby>・<ruby>自由探索<rt>じゆうたんさく</rt></ruby>で<ruby>漢字<rt>かんじ</rt></ruby>を<ruby>旅<rt>たび</rt></ruby>しよう。
+      </p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;">
+        <button id="btn-start-game" class="btn-primary" type="button" aria-label="旅を始める Start" data-action="start">
+          <span id="btn-start-label"><ruby>旅<rt>たび</rt></ruby>を<ruby>始<rt>はじ</rt></ruby>める</span>
+        </button>
+        <button id="btn-guest-quickplay" class="hud-btn active" type="button" style="min-height:46px;padding:8px 16px;font-size:14px;">⚡ ゲスト2<ruby>分<rt>ふん</rt></ruby><ruby>体験<rt>たいけん</rt></ruby></button>
+      </div>
+      <div class="title-footer">
+        <button id="btn-title-placement" class="hud-btn" type="button">🎯 <ruby>実力診断<rt>じつりょくしんだん</rt></ruby>テスト</button>
+        <button id="btn-title-curriculum" class="hud-btn" type="button">🎓 カリキュラム<ruby>選択<rt>せんたく</rt></ruby></button>
+        <button id="btn-title-dashboard" class="hud-btn" type="button">📊 <ruby>保護者<rt>ほごしゃ</rt></ruby>・<ruby>先生<rt>せんせい</rt></ruby></button>
+        <button id="btn-title-auto-audit" class="hud-btn" type="button">✅ <ruby>自動監査<rt>じどうかんさ</rt></ruby>パネル</button>
+        <button id="btn-title-profiles" class="hud-btn" type="button">👤 プロファイル</button>
+        <button id="btn-title-furigana" class="hud-btn" type="button">🌐 言語：ふりがな付き日本語</button>
+        <button id="btn-title-seating" class="hud-btn" type="button"><ruby>着座<rt>ちゃくざ</rt></ruby>モード：OFF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud-root">
+    <div class="hud-top">
+      <div class="washi-panel hud-status">
+        <div class="zone-badge" id="hud-zone-label"><ruby>中央広場<rt>ちゅうおうひろば</rt></ruby></div>
+        <div class="stat-group">
+          <span id="hud-level">Lv.1</span>
+          <div class="xp-track"><div class="xp-fill" id="hud-xp-fill"></div></div>
+          <span id="hud-mastered"><ruby>習得<rt>しゅうとく</rt></ruby>: 4</span>
+          <span class="kanken-badge" id="hud-stars" style="background:#fff0c2;color:#7a4b00;border-color:#d4a238;">★60</span>
+          <span class="kanken-badge" id="hud-kanken-chip">小1・漢検10級</span>
+          <span class="time-chip" id="hud-time-chip">昼 13:40</span>
+          <span class="time-chip" id="hud-input-mode-badge" title="自動検出された現在の操作モード">🖱️ マウス</span>
+        </div>
+      </div>
+
+      <div class="hud-actions" style="max-width:780px;">
+        <button id="btn-open-retention" class="hud-btn active" type="button">🧭 <ruby>冒険<rt>ぼうけん</rt></ruby>・クエスト</button>
+        <button id="btn-open-social" class="hud-btn" type="button">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・<ruby>協力<rt>きょうりょく</rt></ruby></button>
+        <button id="btn-open-dashboard" class="hud-btn" type="button">📊 <ruby>先生<rt>せんせい</rt></ruby>・<ruby>分析<rt>ぶんせき</rt></ruby></button>
+        <button id="btn-open-snapshot" class="hud-btn" type="button">📸 <ruby>島<rt>しま</rt></ruby>をシェア</button>
+        <button id="btn-open-photo-weather" class="hud-btn" type="button">🌤️ <ruby>天気<rt>てんき</rt></ruby>・フォト</button>
+        <button id="btn-open-mini-garden" class="hud-btn" type="button">🌿 ミニガーデン</button>
+        <button id="btn-open-explore-quests" class="hud-btn" type="button">🗺️ <ruby>探索<rt>たんさく</rt></ruby>・<ruby>宝箱<rt>たからばこ</rt></ruby></button>
+        <button id="btn-open-island-summary" class="hud-btn" type="button">🏝️ <ruby>今日<rt>きょう</rt></ruby>の<ruby>島<rt>しま</rt></ruby></button>
+        <button id="btn-kusho-toggle" class="hud-btn" type="button">🖌️ <ruby>空書<rt>くうしょ</rt></ruby></button>
+        <button id="btn-open-action-dojo" class="hud-btn" type="button">⚡ <ruby>アクション道場<rt>どうじょう</rt></ruby></button>
+        <button id="btn-open-village" class="hud-btn" type="button">🏘️ <ruby>村<rt>むら</rt></ruby></button>
+        <button id="btn-open-audio-dojo" class="hud-btn" type="button">🔊 <ruby>音声道場<rt>おんせいどうじょう</rt></ruby></button>
+        <button id="btn-open-curriculum" class="hud-btn" type="button">🎓 <ruby>学年<rt>がくねん</rt></ruby>・<ruby>漢検<rt>かんけん</rt></ruby></button>
+        <button id="btn-open-zukan" class="hud-btn" type="button">📚 <ruby>図鑑<rt>ずかん</rt></ruby></button>
+        <button id="btn-open-twins" class="hud-btn" type="button">👯 そっくり</button>
+        <button id="btn-wrist-menu" class="hud-btn" type="button"><ruby>腕時計<rt>うでどけい</rt></ruby></button>
+        <button id="btn-brush-mode" class="hud-btn" type="button"><ruby>筆画<rt>ひっかく</rt></ruby></button>
+        <button id="btn-camera-motion" class="hud-btn" type="button" title="Webカメラによる手振り・体傾け操作（MediaPipe）を切替">📷 カメラ手振り・体傾け操作を有効化</button>
+        <button id="btn-enter-webxr" class="hud-btn active" type="button" style="display:none;" title="WebXRヘッドセットでVR空間に入る">🥽 VRモードに入る</button>
+        <button id="btn-furigana" class="hud-btn active" type="button">🌐 日本語(ふりがな)</button>
+        <button id="btn-vr-mode" class="hud-btn" type="button">VR</button>
+        <button id="btn-calibration" class="hud-btn" type="button"><ruby>調整<rt>ちょうせい</rt></ruby></button>
+        <button id="btn-settings" class="hud-btn" type="button"><ruby>設定<rt>せってい</rt></ruby></button>
+      </div>
+    </div>
+
+    <div class="hud-center-slot">
+      <div id="inspect-banner" class="washi-panel">
+        <div class="inspect-kanji" id="inspect-kanji">桜</div>
+        <div class="inspect-reading" id="inspect-reading">さくら / オウ</div>
+        <div class="inspect-meaning" id="inspect-meaning">春に咲く美しい花の木</div>
+      </div>
+
+      <!-- Kūsho Board Upper Header (Info + Mode Tabs + Mistake Highlighter + Radical Legend) -->
+      <div id="kusho-top-wrap">
+        <div class="washi-panel kusho-header-bar">
+          <div id="kusho-kanji-info" class="kusho-target-title"></div>
+          <div class="kusho-pill-group">
+            <button class="kusho-mini-btn kusho-mode-btn active" data-kmode="guided" type="button">お手本</button>
+            <button class="kusho-mini-btn kusho-mode-btn" data-kmode="blind" type="button"><ruby>記憶<rt>きおく</rt></ruby>テスト</button>
+            <button class="kusho-mini-btn kusho-mode-btn" data-kmode="jukugo" type="button"><ruby>熟語<rt>じゅくご</rt></ruby></button>
+            <button class="kusho-mini-btn kusho-mode-btn" data-kmode="sandbox" type="button"><ruby>自由練習<rt>じゆうれんしゅう</rt></ruby></button>
+            <button id="btn-kusho-bug-report" class="kusho-mini-btn" type="button" title="この漢字の誤読・筆順を報告">🚩 報告</button>
+          </div>
+        </div>
+        <div id="kusho-mistake-bar"></div>
+        <div id="kusho-radical-legend" class="washi-panel"></div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="washi-panel gesture-dock" id="gesture-dock-panel">
+        <div id="gesture-pill" class="gesture-pill">● <ruby>ホバー<rt>待機</rt></ruby></div>
+        <div class="lean-meter">
+          <span><ruby>体幹<rt>たいかん</rt></ruby>:</span>
+          <span id="lean-l" class="lean-dot" title="左リーン"></span>
+          <span id="lean-c" class="lean-dot on" title="中央"></span>
+          <span id="lean-r" class="lean-dot" title="右リーン"></span>
+        </div>
+        <div id="controls-hint" style="font-size: 12px; color: var(--ink-soft); font-weight: 600;">
+          WASD:<ruby>移動<rt>いどう</rt></ruby> / <ruby>右<rt>みぎ</rt></ruby>ドラッグ:<ruby>視点<rt>してん</rt></ruby> / <ruby>左<rt>ひだり</rt></ruby>ドラッグ:<ruby>筆画<rt>ひっかく</rt></ruby>・<ruby>掴<rt>つか</rt></ruby>む / Q・E:<ruby>板回転<rt>ばんかいてん</rt></ruby>
+        </div>
+      </div>
+
+      <!-- Kūsho Board Bottom Controls Toolbar -->
+      <div id="kusho-toolbar" class="washi-panel kusho-bottom-dock">
+        <div class="kusho-strict-slider-wrap" title="4段階 採点厳格度＆許容スライダー">
+          <span style="font-size:11px;font-weight:700;color:var(--ink-soft);"><ruby>採点<rt>さいてん</rt></ruby>:</span>
+          <input id="kusho-strict-slider" type="range" min="0" max="3" step="1" value="1" aria-label="採点厳格度スライダー" />
+          <span id="kusho-strict-label">標準</span>
+          <button class="kusho-mini-btn indigo kusho-strict-btn" data-strict="gentle" type="button">やさしい</button>
+          <button class="kusho-mini-btn indigo kusho-strict-btn active" data-strict="standard" type="button"><ruby>標準<rt>ひょうじゅん</rt></ruby></button>
+          <button class="kusho-mini-btn indigo kusho-strict-btn" data-strict="school_test" type="button"><ruby>学校<rt>がっこう</rt></ruby>テスト</button>
+          <button class="kusho-mini-btn indigo kusho-strict-btn" data-strict="master" type="button"><ruby>書道達人<rt>しょどうたつじん</rt></ruby></button>
+        </div>
+        <button id="btn-kusho-snap-assist" class="kusho-mini-btn jade active" type="button" title="やさしい・標準モードのお手本練習で線をそっと補正（テスト時は自動OFF）">🧲 ガイド吸着：ON</button>
+        <div id="kusho-brush-group" class="kusho-pill-group" title="筆スタイル">
+          <span style="font-size:11px;font-weight:700;padding:0 4px;color:var(--ink-soft);">筆:</span>
+          <button class="kusho-mini-btn kusho-brush-btn active" data-bstyle="classic" type="button">🖋️墨</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="sakura" type="button">🌸桜墨</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="lightning" type="button">⚡雷筆</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="starlight" type="button">✨星屑</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="gold_leaf" type="button">🪙金箔</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="rainbow_ink" type="button">🌈虹墨</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="autumn_maple" type="button">🍁紅葉</button>
+          <button class="kusho-mini-btn kusho-brush-btn" data-bstyle="snow_crystal" type="button">❄️雪晶</button>
+        </div>
+        <button id="btn-kusho-xray" class="kusho-mini-btn jade" type="button">🔬 <ruby>部首<rt>ぶしゅ</rt></ruby>X<ruby>線<rt>せん</rt></ruby></button>
+        <button id="btn-kusho-mnemonic" class="kusho-mini-btn indigo" type="button">💡 <ruby>記憶術<rt>きおくじゅつ</rt></ruby></button>
+        <button id="btn-kusho-evolution" class="kusho-mini-btn indigo" type="button">🧬 <ruby>進化<rt>しんか</rt></ruby></button>
+        <button id="btn-kusho-zen-cam" class="kusho-mini-btn jade active" type="button">🧘 <ruby>禅<rt>ぜん</rt></ruby>カメラ</button>
+        <button id="btn-kusho-sensei" class="kusho-mini-btn" type="button">🕊️ <ruby>先生<rt>せんせい</rt></ruby>ヒント</button>
+        <button id="btn-kusho-replay" class="kusho-mini-btn jade" type="button">🎞️ スロー<ruby>再生<rt>さいせい</rt></ruby></button>
+        <button id="btn-kusho-undo" class="kusho-mini-btn" type="button">↩ <ruby>一画戻<rt>いっかくもど</rt></ruby>す</button>
+        <button id="btn-kusho-clear" class="kusho-mini-btn" type="button">🧹 <ruby>全消去<rt>ぜんしょうきょ</rt></ruby></button>
+        <button id="btn-kusho-rotate" class="kusho-mini-btn" type="button">🔄 <ruby>回転<rt>かいてん</rt></ruby></button>
+        <div class="kusho-pill-group" title="ボードサイズ">
+          <button class="kusho-mini-btn kusho-size-btn" data-ksize="notebook" type="button">ノート</button>
+          <button class="kusho-mini-btn kusho-size-btn active" data-ksize="standard" type="button"><ruby>標準<rt>ひょうじゅん</rt></ruby></button>
+          <button class="kusho-mini-btn kusho-size-btn" data-ksize="mural" type="button"><ruby>壁画<rt>へきが</rt></ruby></button>
+        </div>
+        <button id="btn-kusho-next" class="kusho-mini-btn active" type="button"><ruby>次<rt>つぎ</rt></ruby>の<ruby>漢字<rt>かんじ</rt></ruby> ▶</button>
+        <button id="btn-kusho-close" class="kusho-mini-btn" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+
+      <div id="crane-dialogue" class="washi-panel">
+        <div class="crane-title">🕊️ <ruby>折鶴<rt>おりづる</rt></ruby>ガイド「つる<ruby>先生<rt>せんせい</rt></ruby>」</div>
+        <div class="crane-body" id="crane-dialogue-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right-side Floating Kūsho Feedback Stack -->
+  <div id="kusho-side-stack">
+    <div id="kusho-nuance-badge"></div>
+    <div id="kusho-gentle-tip"></div>
+    <div id="kusho-score-card" class="washi-panel">
+      <div class="score-header-row">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--ink-soft);"><ruby>書道<rt>しょどう</rt></ruby>スコア</div>
+          <div class="score-big-num" id="kusho-score-val">96%</div>
+        </div>
+        <div class="hanko-pill" id="kusho-hanko-rank">極</div>
+      </div>
+      <div class="score-grid" id="kusho-score-breakdown"></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button id="btn-score-blind" class="kusho-mini-btn active" type="button">🧠 <ruby>記憶<rt>きおく</rt></ruby>テスト</button>
+        <button id="btn-score-replay" class="kusho-mini-btn jade" type="button">🎞️ <ruby>比較<rt>ひかく</rt></ruby></button>
+        <button id="btn-score-next" class="kusho-mini-btn" type="button"><ruby>次<rt>つぎ</rt></ruby>へ ▶</button>
+      </div>
+    </div>
+    <div id="kusho-sandbox-card" class="washi-panel">
+      <div style="font-size:11px;font-weight:700;color:var(--jade);">✨ <ruby>自由練習<rt>じゆうれんしゅう</rt></ruby>・<ruby>漢字認識<rt>かんじにんしき</rt></ruby></div>
+      <div id="kusho-sandbox-body" style="margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="washi-dark toast-banner"></div>
+
+  <!-- Wrist Watch & Quick Portal Teleport Modal -->
+  <div id="modal-wrist" class="modal-backdrop">
+    <div class="washi-panel modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">⌚ <ruby>空間<rt>くうかん</rt></ruby><ruby>腕時計<rt>うでどけい</rt></ruby> &amp; <ruby>ミニマップ<rt>地図</rt></ruby></h2>
+        <button class="hud-btn modal-close" data-close="modal-wrist" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="wrist-stats-summary" style="display:flex; gap:12px; flex-wrap:wrap; font-size:14px; font-weight:700; margin-bottom:12px;"></div>
+      <div style="font-size:13px; font-weight:700; color:var(--vermilion); margin-bottom:6px;">⚡ お<ruby>気<rt>き</rt></ruby>に<ruby>入<rt>い</rt></ruby>りアクション<ruby>道場<rt>どうじょう</rt></ruby>（クイック<ruby>起動<rt>きどう</rt></ruby>）</div>
+      <div class="portal-grid" id="wrist-action-fav-grid" style="margin-bottom:12px;"></div>
+      <div style="font-size:13px; font-weight:700; color:var(--jade); margin-bottom:6px;">🖌️ <ruby>空書<rt>くうしょ</rt></ruby>ボード・<ruby>空中<rt>くうちゅう</rt></ruby><ruby>書道<rt>しょどう</rt></ruby></div>
+      <div class="portal-grid" id="wrist-kusho-grid"></div>
+      <div style="font-size:13px; font-weight:700; color:var(--indigo); margin:12px 0 6px;"><ruby>島内<rt>とうない</rt></ruby>エリアへ<ruby>転移<rt>てんい</rt></ruby></div>
+      <div class="portal-grid" id="wrist-area-grid"></div>
+      <div style="font-size:13px; font-weight:700; color:var(--vermilion); margin:14px 0 6px;"><ruby>学年別<rt>がくねんべつ</rt></ruby><ruby>漢字<rt>かんじ</rt></ruby>ポータル (<ruby>墨絵<rt>すみえ</rt></ruby><ruby>転移<rt>てんい</rt></ruby>)</div>
+      <div class="portal-grid" id="wrist-portal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Camera Calibration Modal -->
+  <div id="modal-calibration" class="modal-backdrop">
+    <div class="washi-panel modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">🎯 <ruby>空間<rt>くうかん</rt></ruby>カメラ・キャリブレーション</h2>
+        <button class="hud-btn modal-close" data-close="modal-calibration" type="button"><ruby>完了<rt>かんりょう</rt></ruby></button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label"><ruby>腕<rt>うで</rt></ruby>のリーチ<ruby>距離<rt>きょり</rt></ruby> (<span id="cal-reach-val">1.9m</span>)</div>
+          <div class="setting-desc">3Dハンドカーソルが<ruby>浮<rt>う</rt></ruby>かぶ<ruby>前方<rt>ぜんぽう</rt></ruby><ruby>距離<rt>きょり</rt></ruby>を<ruby>調整<rt>ちょうせい</rt></ruby>します。</div>
+        </div>
+        <input id="cal-reach-slider" type="range" min="1.2" max="2.8" step="0.1" value="1.9">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label"><ruby>描画平面<rt>びょうがへいめん</rt></ruby>の<ruby>奥<rt>おく</rt></ruby>ゆき (<span id="cal-depth-val">2.4m</span>)</div>
+          <div class="setting-desc"><ruby>空中<rt>くうちゅう</rt></ruby><ruby>筆画<rt>ひっかく</rt></ruby>で<ruby>文字<rt>もじ</rt></ruby>を<ruby>書<rt>か</rt></ruby>く<ruby>仮想<rt>かそう</rt></ruby><ruby>和紙<rt>わし</rt></ruby>の<ruby>距離<rt>きょり</rt></ruby>です。</div>
+        </div>
+        <input id="cal-depth-slider" type="range" min="1.5" max="3.5" step="0.1" value="2.4">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label"><ruby>入力<rt>にゅうりょく</rt></ruby>ソース<ruby>抽象化<rt>ちゅうしょうか</rt></ruby></div>
+          <div class="setting-desc">マウス / VRコントローラー / Webカメラ<ruby>手姿勢<rt>てしせい</rt></ruby>APIに<ruby>対応<rt>たいおう</rt></ruby></div>
+        </div>
+        <span id="cal-input-source" class="time-chip">マウス・キーボード</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="washi-panel modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">⚙️ <ruby>学舎<rt>まなびや</rt></ruby><ruby>設定<rt>せってい</rt></ruby></h2>
+        <button class="hud-btn modal-close" data-close="modal-settings" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label"><ruby>快適<rt>かいてき</rt></ruby><ruby>着座<rt>ちゃくざ</rt></ruby>モード</div>
+          <div class="setting-desc"><ruby>操作<rt>そうさ</rt></ruby><ruby>高<rt>たか</rt></ruby>さを<ruby>下<rt>さ</rt></ruby>げ、<ruby>手首<rt>てくび</rt></ruby>フリックやキーで<ruby>全<rt>すべ</rt></ruby>ての<ruby>体幹<rt>たいかん</rt></ruby>リーンを<ruby>実行<rt>じっこう</rt></ruby>します。</div>
+        </div>
+        <button id="btn-setting-seating" class="hud-btn" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">VRヘッドセット・プレビュー</div>
+          <div class="setting-desc"><ruby>立体視<rt>りったいし</rt></ruby><ruby>対応<rt>たいおう</rt></ruby>FOV(92°)<ruby>と頭揺<rt>あたまゆ</rt></ruby>れ<ruby>軽減<rt>けいげん</rt></ruby>を<ruby>有効化<rt>ゆうこうか</rt></ruby>します。</div>
+        </div>
+        <button id="btn-setting-vr" class="hud-btn" type="button">OFF</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">ふりがな<ruby>表示<rt>ひょうじ</rt></ruby></div>
+          <div class="setting-desc">すべてのUIラベルのふりがなを<ruby>切<rt>き</rt></ruby>り<ruby>替<rt>か</rt></ruby>えます。</div>
+        </div>
+        <button id="btn-setting-furigana" class="hud-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label"><ruby>昼夜<rt>ちゅうや</rt></ruby>サイクル</div>
+          <div class="setting-desc"><ruby>現在時刻<rt>げんざいじこく</rt></ruby><ruby>連動<rt>れんどう</rt></ruby>、または<ruby>時間帯<rt>じかんたい</rt></ruby>プレビューを<ruby>選択<rt>せんたく</rt></ruby></div>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="hud-btn time-mode-btn active" data-time="realtime" type="button"><ruby>実時間<rt>じつじかん</rt></ruby></button>
+          <button class="hud-btn time-mode-btn" data-time="day" type="button"><ruby>昼<rt>ひる</rt></ruby></button>
+          <button class="hud-btn time-mode-btn" data-time="dusk" type="button"><ruby>夕暮<rt>ゆうぐ</rt></ruby>れ</button>
+          <button class="hud-btn time-mode-btn" data-time="night" type="button"><ruby>夜<rt>よる</rt></ruby></button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">BGM・<ruby>効果音<rt>こうかおん</rt></ruby></div>
+          <div class="setting-desc"><ruby>琴<rt>こと</rt></ruby>のBGM・<ruby>和風<rt>わふう</rt></ruby>シンセ・<ruby>風鈴<rt>ふうりん</rt></ruby>・ししおどし</div>
+        </div>
+        <button id="btn-setting-audio" class="hud-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🔊 <ruby>音声<rt>おんせい</rt></ruby><ruby>読<rt>よ</rt></ruby>み<ruby>上<rt>あ</rt></ruby>げ<ruby>速度<rt>そくど</rt></ruby> (ja-JP TTS)</div>
+          <div class="setting-desc">ゆっくり (0.75x) / 標準 (1.0x) / はやい (1.25x)</div>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="hud-btn tts-speed-btn" data-speed="0.75" type="button">0.75x ゆっくり</button>
+          <button class="hud-btn tts-speed-btn active" data-speed="1" type="button">1.0x 標準</button>
+          <button class="hud-btn tts-speed-btn" data-speed="1.25" type="button">1.25x はやい</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🎵 <ruby>声<rt>こえ</rt></ruby>の<ruby>高<rt>たか</rt></ruby>さ・ピッチ (<span id="setting-tts-pitch-val">1.00</span>)</div>
+          <div class="setting-desc">聞きやすい声の高さに調整します。</div>
+        </div>
+        <input id="setting-tts-pitch" type="range" min="0.7" max="1.4" step="0.05" value="1.0">
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🃏 カード<ruby>表示時<rt>ひょうじじ</rt></ruby>の<ruby>自動再生<rt>じどうさいせい</rt></ruby></div>
+          <div class="setting-desc">漢字詳細を開いたときに自動で発音を再生します。</div>
+        </div>
+        <button id="btn-setting-autoplay" class="hud-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">📝 <ruby>字幕<rt>じまく</rt></ruby>・モーラ<ruby>表示<rt>ひょうじ</rt></ruby>（<ruby>静音学習<rt>せいおんがくしゅう</rt></ruby>）</div>
+          <div class="setting-desc">すべての音声再生時にふりがな字幕とモーラ飛び石を表示します。</div>
+        </div>
+        <button id="btn-setting-transcript" class="hud-btn active" type="button">ON</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🎓 <ruby>学年別<rt>がくねんべつ</rt></ruby><ruby>読<rt>よ</rt></ruby>みフィルタ（<ruby>文科省<rt>もんかしょう</rt></ruby><ruby>音訓表<rt>おんくんひょう</rt></ruby>）</div>
+          <div class="setting-desc">現在の学年に配当された読み方を優先表示します。</div>
+        </div>
+        <button id="btn-setting-stage-filter" class="hud-btn active" type="button">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🌐 UI言語 / Language Mode</div>
+          <div class="setting-desc">日本語 / ふりがな付き日本語 / English を切り替え</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button class="hud-btn ui-lang-btn" data-lang="ja" type="button">日本語</button>
+          <button class="hud-btn ui-lang-btn active" data-lang="ja_furigana" type="button">ふりがな付き</button>
+          <button class="hud-btn ui-lang-btn" data-lang="en" type="button">English</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">✋ 利き手モード (Left / Right-Handed)</div>
+          <div class="setting-desc">3D腕時計・弓道ミニゲーム・空書ボードのカメラ位置を左右自動反転します。</div>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="hud-btn handed-btn active" data-hand="right" type="button">右利き (Right)</button>
+          <button class="hud-btn handed-btn" data-hand="left" type="button">左利き (Left)</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🧒 キッズセーフモード (Kid-Safe Mode)</div>
+          <div class="setting-desc">メニューを簡潔にし、ボタンや的を大きくして優しい褒め言葉で案内します。</div>
+        </div>
+        <button id="btn-setting-kidsafe" class="hud-btn" type="button">OFF</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🎓 高校生・大人チャレンジモード</div>
+          <div class="setting-desc">マスコット会話を省略し、新聞頻出漢字や四字熟語に特化します。</div>
+        </div>
+        <button id="btn-setting-adult" class="hud-btn" type="button">OFF</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🎨 色覚多様性パレット (Colorblind-Safe)</div>
+          <div class="setting-desc">見やすい配色パレットを選択できます。</div>
+        </div>
+        <select id="select-setting-colorblind" class="zukan-select">
+          <option value="none">標準 (Default)</option>
+          <option value="protanopia">1型色覚対応 (Protanopia)</option>
+          <option value="deuteranopia">2型色覚対応 (Deuteranopia)</option>
+          <option value="tritanopia">3型色覚対応 (Tritanopia)</option>
+        </select>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">♿ 読みやすさ・アクセシビリティ</div>
+          <div class="setting-desc">ディスレクシア配慮字間・高コントラスト枠線・モーション軽減・シングルスイッチ操作</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;">
+          <button id="btn-setting-dyslexic" class="hud-btn" type="button">字間広げ: OFF</button>
+          <button id="btn-setting-contrast" class="hud-btn" type="button">高コントラスト: OFF</button>
+          <button id="btn-setting-reduced-motion" class="hud-btn" type="button">動き軽減: OFF</button>
+          <button id="btn-setting-single-switch" class="hud-btn" type="button">スイッチ走査: OFF</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">⏰ 休憩リマインダー (Session Reminder)</div>
+          <div class="setting-desc">VRや長時間学習時に目を休めるお知らせを表示します（標準20分）。</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+          <select id="select-setting-reminder" class="zukan-select">
+            <option value="20" selected>20分ごと</option>
+            <option value="10">10分ごと</option>
+            <option value="30">30分ごと</option>
+            <option value="0">OFF</option>
+          </select>
+          <button id="btn-test-rest-reminder" class="hud-btn" type="button">テスト表示</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">👤 ローカル・プロファイル管理</div>
+          <div class="setting-desc">兄弟やクラスメイトごとに別々のセーブデータ・記憶の島を作成できます。</div>
+        </div>
+        <button id="btn-open-profiles-settings" class="hud-btn active" type="button">プロファイル切替</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">⚡ パフォーマンス設定（画質 / VR快適）</div>
+          <div class="setting-desc">高画質（影・高解像度）と省電力・VR快適（60〜90 FPS優先）を切り替えます。</div>
+        </div>
+        <button id="btn-setting-perf" class="hud-btn active" type="button">高画質</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🥽 VR酔い防止ビネット &amp; 立体3D音響 &amp; 触覚</div>
+          <div class="setting-desc">移動時の快適ビネット・HRTF立体音響・筆触覚パルスを切り替えます。</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="btn-setting-vignette" class="hud-btn active" type="button">ビネット: ON</button>
+          <button id="btn-setting-spatial" class="hud-btn active" type="button">立体音響: ON</button>
+          <button id="btn-setting-haptics" class="hud-btn active" type="button">触覚: ON</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🏛️ クレジット＆文科省 学習指導要領</div>
+          <div class="setting-desc">常用漢字2,136字の準拠基準・教科書対応・制作クレジットを確認します。</div>
+        </div>
+        <button id="btn-setting-mext-credits" class="hud-btn" type="button">プレートを開く</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🎮 入力モード自動検出（VR / カメラ / マウス）</div>
+          <div class="setting-desc">接続中のハードウェアを自動検出し、優先順位（VR ＞ カメラ ＞ マウス/タッチ）で切替えます。</div>
+        </div>
+        <span id="setting-input-mode-status" class="kanken-badge" style="font-size:12px;">🖱️ マウス・キーボード</span>
+      </div>
+
+      <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div class="setting-label">🧪 ワンクリック自動診断（5秒セルフテスト）</div>
+            <div class="setting-desc">全10学年ロード・空間書道エンジン（ヒステリシス/とめ・はね・はらい）・TTS・セーブ往復を一括検証します。</div>
+          </div>
+          <button id="btn-quick-selftest" class="hud-btn active" type="button">🧪 5秒セルフテストを実行</button>
+        </div>
+        <div id="quick-selftest-result" style="display:none;padding:8px 10px;border-radius:10px;background:#fffaf0;border:1px solid rgba(45,34,28,0.18);"></div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">🛠️ 自動監査＆検証パネル &amp; デモ発表モード</div>
+          <div class="setting-desc">2,136字スキーマ検証・TTS監査・KanjiVG画数チェック・全島一時解放デモモード。</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button id="btn-setting-dev-audit" class="hud-btn active" type="button">✅ 自動監査パネル</button>
+          <button id="btn-setting-demo-mode" class="hud-btn" type="button">🎭 デモ: OFF</button>
+          <button id="btn-toggle-qa-overlay" class="hud-btn" type="button">🚦 QA表示</button>
+        </div>
+      </div>
+
+      <div class="privacy-notice-box">
+        🔒 <strong>プライバシー通知 (Privacy Notice):</strong><br>
+        本アプリはすべての学習記録・プロファイル・バグ報告を<strong>お使いの端末内のみ</strong>に保存します。個人情報やカメラ映像・音声データが外部サーバーへ保存またはアップロードされることは一切ありません。<br>
+        <span style="font-size:11px;">All progress, profiles, and reports stay strictly local on your device. No personal data or camera video is ever stored or uploaded externally.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Subtitle / Furigana Transcript & Mora Bar -->
+  <div id="tts-transcript-bar" class="washi-dark"></div>
+
+  <!-- Homophone Alert Popup (同音異義語アラート) -->
+  <div id="homophone-alert-popup" class="washi-panel"></div>
+
+  <!-- Audio Dojo & Interactive Reading Mini-Games Modal -->
+  <div id="modal-audio-dojo" class="modal-backdrop">
+    <div class="washi-panel modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">🔊 <ruby>音声道場<rt>おんせいどうじょう</rt></ruby>（<ruby>声<rt>こえ</rt></ruby>・<ruby>聴<rt>き</rt></ruby>き<ruby>取<rt>と</rt></ruby>り・<ruby>文脈<rt>ぶんみゃく</rt></ruby>・<ruby>宝箱<rt>たからばこ</rt></ruby>・<ruby>速読<rt>そくどく</rt></ruby>・<ruby>熟語<rt>じゅくご</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-audio-dojo" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn dojo-tab-btn active" data-dtab="voice" type="button">🎤 音声読み・バブル</button>
+        <button class="kusho-mini-btn dojo-tab-btn" data-dtab="context" type="button">🔄 文脈読みパズル</button>
+        <button class="kusho-mini-btn dojo-tab-btn" data-dtab="treasure" type="button">🎁 熟字訓宝箱</button>
+        <button class="kusho-mini-btn dojo-tab-btn" data-dtab="dictation" type="button">🎧 聞き取り書取</button>
+        <button class="kusho-mini-btn dojo-tab-btn" data-dtab="speed" type="button">⚡ 速読チャレンジ</button>
+        <button class="kusho-mini-btn dojo-tab-btn" data-dtab="builder" type="button">🧩 熟語ビルダー</button>
+      </div>
+      <div id="audio-dojo-body"></div>
+    </div>
+  </div>
+
+  <!-- 1. Curriculum Selector, Kanken Mapper, Milestones & 2030+ JSON Import Modal -->
+  <div id="modal-curriculum" class="modal-backdrop">
+    <div class="washi-panel modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">🎓 <ruby>文科省<rt>もんかしょう</rt></ruby> <ruby>常用漢字<rt>じょうようかんじ</rt></ruby>2,136<ruby>字<rt>じ</rt></ruby> カリキュラム<ruby>選択<rt>せんたく</rt></ruby></h2>
+          <div id="curr-version-badge" style="font-size:11.5px;color:var(--jade);font-weight:700;margin-top:2px;">MEXT-2020・全2,136字</div>
+        </div>
+        <button class="hud-btn modal-close" data-close="modal-curriculum" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+        <button class="kusho-mini-btn curr-tab-btn active" data-ctab="grades" type="button">🏫 <ruby>学年<rt>がくねん</rt></ruby>・<ruby>漢検<rt>かんけん</rt></ruby>・<ruby>教科書<rt>きょうかしょ</rt></ruby></button>
+        <button class="kusho-mini-btn curr-tab-btn" data-ctab="milestones" type="button">🏆 1,026 / 1,110 <ruby>進捗<rt>しんちょく</rt></ruby></button>
+        <button class="kusho-mini-btn curr-tab-btn" data-ctab="import" type="button">📦 <ruby>新<rt>しん</rt></ruby>カリキュラムJSON<ruby>読込<rt>よみこみ</rt></ruby></button>
+      </div>
+      <div id="curr-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 2. Skip Ahead / 10-Question Adaptive Placement Test Modal -->
+  <div id="modal-placement" class="modal-backdrop">
+    <div class="washi-panel modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">🎯 <ruby>実力診断<rt>じつりょくしんだん</rt></ruby>テスト（10<ruby>問<rt>もん</rt></ruby>・レベル<ruby>判定<rt>はんてい</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-placement" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="placement-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 3. Kanji Collection Encyclopedia (Zukan), Weakness Radar, Custom Study Deck & Fuhyo Modal -->
+  <div id="modal-zukan" class="modal-backdrop">
+    <div class="washi-panel modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">📚 <ruby>漢字図鑑<rt>かんじずかん</rt></ruby>（2,136<ruby>字<rt>じ</rt></ruby>・<ruby>弱点<rt>じゃくてん</rt></ruby>レーダー・<ruby>単語帳<rt>たんごちょう</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-zukan" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn zukan-tab-btn active" data-ztab="catalog" type="button">📖 <ruby>図鑑一覧<rt>ずかんいちらん</rt></ruby></button>
+        <button class="kusho-mini-btn zukan-tab-btn" data-ztab="weakness" type="button">📡 <ruby>弱点<rt>じゃくてん</rt></ruby>レーダー</button>
+        <button class="kusho-mini-btn zukan-tab-btn" data-ztab="deck" type="button">⭐ カスタム<ruby>単語帳<rt>たんごちょう</rt></ruby></button>
+        <button class="kusho-mini-btn zukan-tab-btn" data-ztab="fuhyo" type="button">📜 <ruby>付表<rt>ふひょう</rt></ruby>（<ruby>今日<rt>きょう</rt></ruby>・<ruby>大人<rt>おとな</rt></ruby>）</button>
+      </div>
+      <div id="zukan-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 4. Look-Alike Twins Training Module Modal -->
+  <div id="modal-twins" class="modal-backdrop">
+    <div class="washi-panel modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">👯 そっくり<ruby>漢字<rt>かんじ</rt></ruby>トレーニング（<ruby>持<rt>も</rt></ruby>vs<ruby>待<rt>ま</rt></ruby>・<ruby>晴<rt>は</rt></ruby>vs<ruby>精<rt>せい</rt></ruby>・<ruby>徹<rt>てつ</rt></ruby>vs<ruby>撤<rt>てつ</rt></ruby>）</h2>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-twins-prev" class="kusho-mini-btn" type="button">◀ 前</button>
+          <button id="btn-twins-next" class="kusho-mini-btn active" type="button">次 ▶</button>
+          <button class="hud-btn modal-close" data-close="modal-twins" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+        </div>
+      </div>
+      <div id="twins-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 5. Floating Zone Action Panels for 3D Spatial Learning Modules -->
+  <div id="zone-panel-alchemy" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="alchemy-status-text" style="font-size:13px;font-weight:700;">⚗️ 3D部首ブロックを2つ選んで空中合成しよう！</div>
+      <div style="display:flex;gap:6px;">
+        <button id="btn-alchemy-practice" class="kusho-mini-btn active" type="button" style="display:none;">🖌️ 空書で練習</button>
+        <button id="btn-alchemy-reset" class="kusho-mini-btn" type="button">リセット</button>
+        <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+      </div>
+    </div>
+    <div id="alchemy-radical-rack" class="zone-chip-rack"></div>
+  </div>
+
+  <div id="zone-panel-constellation" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="constellation-info-text" style="font-size:13px;font-weight:700;">🌌 漢字ファミリーツリー星座 — 星をクリックして空書練習！</div>
+      <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+    </div>
+    <div id="constellation-root-rack" class="zone-chip-rack"></div>
+  </div>
+
+  <div id="zone-panel-zukan" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="font-size:13px;font-weight:700;">📚 3D漢字図鑑ルーム — 棚の金色トロフィーをクリックして練習！</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="btn-zukan-open-catalog" class="kusho-mini-btn active" type="button">📖 全2,136字検索</button>
+        <button id="btn-zukan-open-weakness" class="kusho-mini-btn indigo" type="button">📡 弱点レーダー</button>
+        <button id="btn-zukan-open-deck" class="kusho-mini-btn jade" type="button">⭐ カスタム単語帳</button>
+        <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zone-panel-prefecture" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="pref-progress-text" style="font-size:13px;font-weight:700;">🗾 小4都道府県クエスト：0 / 20 制覇</div>
+      <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+    </div>
+    <div id="pref-detail-box" style="margin-top:6px;"></div>
+    <div id="pref-chip-rack" class="zone-chip-rack"></div>
+  </div>
+
+  <div id="zone-panel-exam" class="washi-panel zone-action-panel">
+    <div id="exam-boss-body"></div>
+  </div>
+
+  <div id="zone-panel-memory" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div id="memory-challenge-text" style="font-size:13px;font-weight:700;">🏝️ <ruby>記憶<rt>きおく</rt></ruby>の<ruby>島<rt>しま</rt></ruby>：自然の森・灯籠の港・山頂の社・星空庭園・四季の亭・竹林の茶室・古代壁画の丘を探検しよう！</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button id="btn-memory-challenge-start" class="kusho-mini-btn active" type="button">🎯 漢字オブジェ探し</button>
+        <button id="btn-memory-audio-challenge" class="kusho-mini-btn jade active" type="button">🔊 音で探す</button>
+        <button id="btn-memory-hidden-hunt" class="kusho-mini-btn indigo active" type="button">🔍 隠し漢字ハント(14)</button>
+        <button id="btn-memory-seasons-relay" class="kusho-mini-btn" type="button">🍁 四季の巡り</button>
+        <button id="btn-memory-starlight-quiz" class="kusho-mini-btn" type="button">🌌 星空クイズ</button>
+        <button id="btn-memory-bamboo-relay" class="kusho-mini-btn" type="button">🎋 竹林リレー</button>
+        <button id="btn-memory-mural-quiz" class="kusho-mini-btn" type="button">🏛️ 壁画クイズ</button>
+        <button id="btn-memory-speed-rally" class="kusho-mini-btn" type="button">⚡ タイムアタック</button>
+        <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zone-panel-village" class="washi-panel zone-action-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div style="font-size:13px;font-weight:700;">🏘️ <ruby>生<rt>い</rt></ruby>きている<ruby>村<rt>むら</rt></ruby> — 村人・3Dジオラマ・3D新聞をクリック、または下ボタンから挑戦！</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button class="kusho-mini-btn active village-quick-open" data-vtab="repair" type="button">🛠️ 文脈修理</button>
+        <button class="kusho-mini-btn jade village-quick-open" data-vtab="idiom" type="button">🏯 四字熟語道場</button>
+        <button class="kusho-mini-btn indigo village-quick-open" data-vtab="proofread" type="button">🔍 校正探偵</button>
+        <button class="kusho-mini-btn village-quick-open" data-vtab="signs" type="button">🚆 街角ニュース</button>
+        <button class="kusho-mini-btn village-quick-open" data-vtab="checker" type="button">✍️ 例文チェッカー</button>
+        <button class="kusho-mini-btn village-quick-open" data-vtab="scrolls" type="button">📜 物語の巻物</button>
+        <button class="kusho-mini-btn zone-return-hub" type="button">広場へ戻る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Living Village & Contextual Kanji Practice Modal -->
+  <div id="modal-village" class="modal-backdrop">
+    <div class="washi-panel modal-card wide">
+      <div class="modal-header">
+        <h2 class="modal-title">🏘️ <ruby>生<rt>い</rt></ruby>きている<ruby>村<rt>むら</rt></ruby>（<ruby>文脈修理<rt>ぶんみゃくしゅうり</rt></ruby>・<ruby>語彙<rt>ごい</rt></ruby>・<ruby>校正<rt>こうせい</rt></ruby>・<ruby>物語<rt>ものがたり</rt></ruby>の<ruby>巻物<rt>まきもの</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-village" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px;">
+        <button class="kusho-mini-btn village-tab-btn active" data-vtab="repair" type="button">🛠️ 文脈修理</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="okurigana" type="button">✂️ 送り仮名トラップ</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="bridge" type="button">🌉 熟語ブリッジ</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="idiom" type="button">🏯 四字熟語道場</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="magnet" type="button">🧲 類義・対義語</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="slot" type="button">🎰 文脈スロット</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="deduce" type="button">🔬 部首推理</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="battle" type="button">⚔️ 同音バトル</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="verb" type="button">🔄 動詞活用</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="signs" type="button">🚆 街角ニュース</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="proofread" type="button">🔍 校正探偵</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="checker" type="button">✍️ 例文チェッカー</button>
+        <button class="kusho-mini-btn village-tab-btn" data-vtab="scrolls" type="button">📜 物語の巻物</button>
+      </div>
+      <div id="village-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 7. Action & Motion Mini-Game Suite Modal (アクション道場) -->
+  <div id="modal-action-dojo" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:820px;">
+      <div class="modal-header">
+        <h2 class="modal-title">⚡ <ruby>アクション道場<rt>どうじょう</rt></ruby>（7<ruby>種<rt>しゅ</rt></ruby>ミニゲーム &amp; ボス<ruby>戦<rt>せん</rt></ruby>：<ruby>墨龍<rt>ぼくりゅう</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-action-dojo" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="action-dojo-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn action-dojo-tab-btn active" data-atab="hub" type="button">⚔️ ミニゲーム一覧 (8)</button>
+        <button class="kusho-mini-btn action-dojo-tab-btn" data-atab="brushes" type="button">🖌️ 解放筆スタイル</button>
+        <button class="kusho-mini-btn action-dojo-tab-btn" data-atab="review" type="button">📜 復習スクロール <span id="action-review-count"></span></button>
+      </div>
+      <div id="action-dojo-body"></div>
+    </div>
+  </div>
+
+  <!-- 8. Retention, Progression & World-Building Hub Modal (冒険・習慣ハブ) -->
+  <div id="modal-retention" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:860px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🧭 <ruby>冒険<rt>ぼうけん</rt></ruby>・<ruby>習慣<rt>しゅうかん</rt></ruby>ハブ（クエスト・<ruby>塔<rt>とう</rt></ruby>・ブリッツ・<ruby>精霊<rt>せいれい</rt></ruby>・<ruby>宮殿<rt>きゅうでん</rt></ruby>・<ruby>成<rt>な</rt></ruby>り<ruby>立<rt>た</rt></ruby>ち）</h2>
+        <button class="hud-btn modal-close" data-close="modal-retention" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn retention-tab-btn active" data-rtab="quests" type="button">📋 3分クエスト</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="tower" type="button">🗼 試練の塔</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="blitz" type="button">⚡ 1分間ブリッツ</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="cleaner" type="button">🪨 古碑のお掃除</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="spirits" type="button">🦊 漢字の精霊</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="palace" type="button">🏯 宮殿・季節・章</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="capsules" type="button">🔮 ふしぎカプセル</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="etymology" type="button">📜 成り立ちカード</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="badges" type="button">🏅 実績バッジ</button>
+        <button class="kusho-mini-btn retention-tab-btn" data-rtab="jukebox" type="button">🎵 ジュークボックス</button>
+      </div>
+      <div id="retention-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 9. "Your Island Today" Motivating Visual Summary Modal (今日のあなたの島) -->
+  <div id="modal-island-summary" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:680px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🏝️ <ruby>今日<rt>きょう</rt></ruby>のあなたの<ruby>島<rt>しま</rt></ruby>（<ruby>成長<rt>せいちょう</rt></ruby>サマリー）</h2>
+        <button class="hud-btn modal-close" data-close="modal-island-summary" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="island-summary-body"></div>
+    </div>
+  </div>
+
+  <!-- 10. Social & Challenge Hub Modal (Ghost Duel, Co-op Classroom Raid, Class Leaderboard, Daily Stamp Book, Adult Challenge) -->
+  <div id="modal-social" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:860px;">
+      <div class="modal-header">
+        <h2 class="modal-title">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・<ruby>協力教室<rt>きょうりょくきょうしつ</rt></ruby>・スタンプ<ruby>帳<rt>ちょう</rt></ruby></h2>
+        <button class="hud-btn modal-close" data-close="modal-social" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn social-tab-btn active" data-stab="ghost" type="button">👻 ゴースト対戦</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="coop" type="button">🏫 協力教室ボス</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="stamps" type="button">💮 デイリースタンプ帳</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="leaderboard" type="button">🤝 クラス応援ボード</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="adult" type="button">🎯 高校・大人チャレンジ</button>
+      </div>
+      <div id="social-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 11. Parent & Teacher Dashboard Modal (PIN-optional Analytics, Heatmaps, Export, Assignment Builder, Printable Sheet, Bug Log) -->
+  <div id="modal-dashboard" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:860px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📊 <ruby>保護者<rt>ほごしゃ</rt></ruby>・<ruby>先生<rt>せんせい</rt></ruby>ダッシュボード</h2>
+        <button class="hud-btn modal-close" data-close="modal-dashboard" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn dash-tab-btn active" data-dtab="analytics" type="button">🗺️ ヒートマップ・分析</button>
+        <button class="kusho-mini-btn dash-tab-btn" data-dtab="assignment" type="button">📝 カスタム課題ビルダー</button>
+        <button class="kusho-mini-btn dash-tab-btn" data-dtab="printable" type="button">🖨️ 印刷用練習シート</button>
+        <button class="kusho-mini-btn dash-tab-btn" data-dtab="curriculum_update" type="button">📦 文科省・教科書JSONを更新</button>
+        <button class="kusho-mini-btn dash-tab-btn" data-dtab="reports" type="button">🚩 バグ・誤読ログ</button>
+      </div>
+      <div id="dashboard-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 12. Share My Island 3D Postcard Snapshot Modal -->
+  <div id="modal-snapshot" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:720px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📸 <ruby>記憶<rt>きおく</rt></ruby>の<ruby>島<rt>しま</rt></ruby> 3Dポストカード<ruby>撮影<rt>さつえい</rt></ruby></h2>
+        <button class="hud-btn modal-close" data-close="modal-snapshot" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="snapshot-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 13. Multiple Local User Profiles Modal -->
+  <div id="modal-profiles" class="modal-backdrop">
+    <div class="washi-panel modal-card" style="max-width:600px;">
+      <div class="modal-header">
+        <h2 class="modal-title">👤 ローカル・ユーザープロファイル</h2>
+        <button class="hud-btn modal-close" data-close="modal-profiles" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="profiles-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 14. In-Game Bug & Misreading Reporter Modal -->
+  <div id="modal-bug-report" class="modal-backdrop">
+    <div class="washi-panel modal-card" style="max-width:480px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🚩 <ruby>誤読<rt>ごどく</rt></ruby>・<ruby>筆順<rt>ひつじゅん</rt></ruby>バグ<ruby>報告<rt>ほうこく</rt></ruby></h2>
+        <button class="hud-btn modal-close" data-close="modal-bug-report" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="bug-report-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 15. Automatic 20-Minute Session-Length Eye-Rest Reminder Modal -->
+  <div id="modal-rest-reminder" class="modal-backdrop">
+    <div class="washi-panel modal-card" style="max-width:460px;text-align:center;">
+      <div style="font-size:40px;margin-bottom:4px;">🌿👀</div>
+      <h2 class="modal-title" style="justify-content:center;margin-bottom:8px;">ひとやすみのお知らせ</h2>
+      <div id="rest-reminder-body" style="font-size:14px;line-height:1.6;margin-bottom:14px;"></div>
+      <button id="btn-rest-reminder-ok" class="btn-primary" type="button" style="min-height:42px;padding:8px 22px;font-size:14.5px;">わかりました！</button>
+    </div>
+  </div>
+
+  <!-- 16. Intelligent Mnemonic Generator Modal (記憶術ヒント) -->
+  <div id="modal-mnemonic" class="modal-backdrop">
+    <div class="washi-panel modal-card" style="max-width:540px;">
+      <div class="modal-header">
+        <h2 class="modal-title">💡 <ruby>記憶術<rt>きおくじゅつ</rt></ruby>ジェネレーター（<ruby>視覚<rt>しかく</rt></ruby>ストーリー<ruby>分解<rt>ぶんかい</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-mnemonic" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="mnemonic-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 17. Animated Kanji Evolution Hologram Modal (漢字の進化ホログラム) -->
+  <div id="modal-evolution" class="modal-backdrop">
+    <div class="washi-panel modal-card" style="max-width:520px;text-align:center;">
+      <div class="modal-header">
+        <h2 class="modal-title">🧬 <ruby>漢字<rt>かんじ</rt></ruby>の<ruby>進化<rt>しんか</rt></ruby>ホログラム（<ruby>甲骨文字<rt>こうこつもじ</rt></ruby>→<ruby>現代<rt>げんだい</rt></ruby>）</h2>
+        <button class="hud-btn modal-close" data-close="modal-evolution" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="evolution-stage-label" style="font-size:13px;font-weight:700;color:var(--jade);margin-bottom:8px;">① 甲骨文字・象形</div>
+      <canvas id="evolution-hologram-canvas" width="360" height="320" style="width:100%;max-width:360px;border-radius:12px;border:2px solid #5be3c7;box-shadow:0 8px 24px rgba(10,30,45,0.32);"></canvas>
+      <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin:10px 0;">
+        <span style="font-size:11.5px;font-weight:700;">甲骨</span>
+        <input id="evolution-scrub-slider" type="range" min="0" max="1" step="0.01" value="0" style="flex:1;max-width:220px;" />
+        <span style="font-size:11.5px;font-weight:700;">現代</span>
+        <button id="btn-evolution-replay" class="kusho-mini-btn active" type="button">🔄 再生</button>
+      </div>
+      <div id="evolution-desc-body" style="font-size:13px;line-height:1.6;text-align:left;padding:8px 10px;background:#fffaf0;border-radius:8px;border:1px solid rgba(45,34,28,0.18);"></div>
+    </div>
+  </div>
+
+  <!-- 18. Credits & MEXT Curriculum Info Plaque Modal -->
+  <div id="modal-mext-credits" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:680px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🏛️ クレジット＆<ruby>文科省<rt>もんかしょう</rt></ruby> <ruby>学習指導要領<rt>がくしゅうしどうようりょう</rt></ruby>プレート</h2>
+        <button class="hud-btn modal-close" data-close="modal-mext-credits" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="mext-credits-body"></div>
+    </div>
+  </div>
+
+  <!-- 19. Auto-Audit & Verification Panel Modal -->
+  <div id="modal-dev-audit" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:860px;">
+      <div class="modal-header">
+        <h2 class="modal-title">✅ <ruby>自動監査<rt>じどうかんさ</rt></ruby>＆<ruby>検証<rt>けんしょう</rt></ruby>パネル（<ruby>文科省<rt>もんかしょう</rt></ruby>2,136<ruby>字<rt>じ</rt></ruby>・TTS・KanjiVG）</h2>
+        <button class="hud-btn modal-close" data-close="modal-dev-audit" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="kusho-mini-btn dev-audit-tab active" data-devtab="checklist" type="button">✅ 自動監査チェックリスト</button>
+        <button class="kusho-mini-btn dev-audit-tab" data-devtab="auditor" type="button">📦 スキーマ＆JSON差分</button>
+        <button class="kusho-mini-btn dev-audit-tab" data-devtab="tts" type="button">🔊 TTS発音監査</button>
+        <button class="kusho-mini-btn dev-audit-tab" data-devtab="drivers" type="button">🔌 外部ドライバ</button>
+        <button class="kusho-mini-btn dev-audit-tab" data-devtab="smoke" type="button">🧪 自動スモークテスト</button>
+      </div>
+      <div id="dev-audit-body"></div>
+    </div>
+  </div>
+
+  <!-- 20. Interactive Developer Stroke Debugger Overlay -->
+  <div id="stroke-debugger-overlay">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.18);padding-bottom:4px;margin-bottom:6px;">
+      <strong style="color:#00e5ff;">🔍 ストロークデバッガー（開発者）</strong>
+      <button id="btn-close-stroke-debugger" type="button" style="background:none;border:none;color:#ffd54f;cursor:pointer;font-weight:700;">✕</button>
+    </div>
+    <div class="dbg-row">
+      <span><span style="color:#00e5ff;">● 生座標</span> vs <span style="color:#ff4081;">━ 1-Euro平滑</span></span>
+      <span id="dbg-engage-pill" class="dbg-pill" style="background:#37474f;color:#fff;">待機中</span>
+    </div>
+    <div class="dbg-row"><span>Z深度 / ピンチ:</span><strong id="dbg-z-pinch">+3.0cm / 0%</strong></div>
+    <div class="dbg-row"><span>生XY → 平滑XY:</span><code id="dbg-xy-readout" style="font-size:10.5px;">0.00, 0.00</code></div>
+    <div class="dbg-row"><span>最終途切れ要因:</span><span id="dbg-break-reason" style="color:#ffb347;">—</span></div>
+    <div style="margin:6px 0;padding:6px;border-radius:8px;background:rgba(255,255,255,0.06);">
+      <div class="dbg-row">
+        <span>仮想Z深度テスト（-1.5cm描画 / +2.5cm解除）</span>
+        <button id="btn-dbg-z-reset" type="button" style="background:#3949ab;color:#fff;border:none;border-radius:6px;padding:2px 6px;font-size:10px;cursor:pointer;">解除</button>
+      </div>
+      <input id="dbg-z-slider" type="range" min="-4.0" max="8.0" step="0.1" value="4.5" style="width:100%;accent-color:#ff5a36;" />
+    </div>
+    <div style="font-size:10.5px;color:#90caf9;margin-bottom:4px;">確定ストローク（とめ・はね・はらい / 角度 / 速度）</div>
+    <div id="dbg-stroke-list" style="display:flex;flex-direction:column;gap:3px;"></div>
+  </div>
+
+  <!-- 21. Real-Time Weather & Time-of-Day + Photo Mode Panel -->
+  <div id="photo-weather-panel" class="washi-panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="font-size:13.5px;color:var(--vermilion);">🌤️ 天気・時間帯 &amp; フォトモード</strong>
+      <button id="btn-close-photo-weather" class="kusho-mini-btn" type="button">✕</button>
+    </div>
+    <div style="font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;">時間帯（リアルタイム切替）</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+      <button class="kusho-mini-btn pw-time-btn" data-pwtime="morning" type="button">🌅 朝</button>
+      <button class="kusho-mini-btn pw-time-btn" data-pwtime="day" type="button">☀️ 昼晴れ</button>
+      <button class="kusho-mini-btn pw-time-btn" data-pwtime="dusk" type="button">🌇 夕暮れ</button>
+      <button class="kusho-mini-btn pw-time-btn" data-pwtime="night" type="button">🌙 夜</button>
+      <button class="kusho-mini-btn pw-time-btn active" data-pwtime="realtime" type="button">🕒 実時間</button>
+    </div>
+    <div style="font-size:11.5px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;">天候（パーティクル＆ライティング）</div>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="kusho-mini-btn pw-weather-btn" data-pwweather="clear" type="button">🌤️ 晴れ</button>
+      <button class="kusho-mini-btn pw-weather-btn active" data-pwweather="sakura" type="button">🌸 桜吹雪</button>
+      <button class="kusho-mini-btn pw-weather-btn" data-pwweather="rain" type="button">🌧️ 雨</button>
+      <button class="kusho-mini-btn pw-weather-btn" data-pwweather="snow" type="button">❄️ 雪景色</button>
+    </div>
+    <button id="btn-enter-photo-mode" class="kusho-mini-btn jade active" type="button" style="width:100%;padding:7px 10px;font-size:12.5px;">
+      📷 フォトモード（HUD非表示で撮影）
+    </button>
+  </div>
+
+  <!-- Floating HUD-hidden Photo Mode Shutter Bar -->
+  <div id="photo-mode-bar">
+    <button id="btn-photo-shutter" class="kusho-mini-btn jade active" type="button">📸 ポストカード撮影</button>
+    <button id="btn-photo-exit-hud" class="kusho-mini-btn" type="button">✕ HUDを戻す (ESC)</button>
+  </div>
+
+  <!-- 22. Hidden Treasure Chests & Villager Exploration Quests Modal -->
+  <div id="modal-explore-quests" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:860px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🗺️ <ruby>隠<rt>かく</rt></ruby>し<ruby>宝箱<rt>たからばこ</rt></ruby>＆<ruby>村人<rt>むらびと</rt></ruby>の<ruby>探索<rt>たんさく</rt></ruby>クエスト</h2>
+        <button class="hud-btn modal-close" data-close="modal-explore-quests" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="explore-quests-body"></div>
+    </div>
+  </div>
+
+  <!-- 23. Kanji Mini-Garden (育成・庭園づくり) Modal -->
+  <div id="modal-mini-garden" class="modal-backdrop">
+    <div class="washi-panel modal-card wide" style="max-width:840px;">
+      <div class="modal-header">
+        <h2 class="modal-title">🌿 <ruby>漢字<rt>かんじ</rt></ruby>ミニガーデン（<ruby>育成<rt>いくせい</rt></ruby>・<ruby>庭園<rt>ていえん</rt></ruby>づくり）</h2>
+        <button class="hud-btn modal-close" data-close="modal-mini-garden" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
+      </div>
+      <div id="mini-garden-body"></div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

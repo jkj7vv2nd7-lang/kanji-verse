@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢字アカデミー浮遊島 操作マニュアル</title>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  body { margin:0; font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif; background:#FAF6EC; color:#231C18; line-height:1.85; }
+  header { background:linear-gradient(135deg,#7A2E22,#C93B2B); color:#FAF6EC; padding:30px 20px 24px; text-align:center; }
+  header .brand { font-size:.78rem; letter-spacing:.18em; color:#F0D696; font-weight:700; }
+  header h1 { margin:6px 0 4px; font-size:1.6rem; }
+  header p { margin:0; opacity:.92; font-size:.95rem; }
+  main { max-width:820px; margin:0 auto; padding:24px 20px 60px; }
+  h2 { color:#7A2E22; border-bottom:2px solid #E3D5B8; padding-bottom:6px; margin-top:36px; }
+  h3 { color:#2C4364; margin-top:24px; }
+  .note { background:#FFF3D6; border:1px solid #E3C878; border-radius:10px; padding:12px 16px; }
+  .back { display:inline-block; margin-top:28px; background:#C93B2B; color:#fff; text-decoration:none; padding:10px 22px; border-radius:99px; font-weight:700; }
+  li { margin:4px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">KANJI VERSE</div>
+  <h1>漢字アカデミー浮遊島</h1>
+  <p>操作マニュアル ― 常用漢字2,136字の3D学習ゲーム</p>
+</header>
+<main>
+<h2>このゲームについて</h2>
+<p>空に浮かぶ島を舞台に、常用漢字2,136字（小学校1〜6年の1,026字と、中学校・高校で学ぶ1,110字）を、冒険・書道・クイズ・村づくりなどの遊びの中で学ぶ3D学習ゲームです。学年ごとの神社を巡り、漢字図鑑で調べ、空書（くうしょ）ボードで書き順をなぞって練習できます。</p>
+<p>読み・画数・部首・学年配当は、辞書データベース（KANJIDIC2）と熟語辞書（JMdict）で全字を検証したデータを使っています。書き順はKanjiVGの筆順データです。</p>
+
+<h2>はじめかた</h2>
+<ul>
+  <li><strong>旅を始める</strong>：島へ入ります。最初は小学1年の神社から。</li>
+  <li><strong>ゲスト2分体験</strong>：保存なしで少しだけ試せます。</li>
+  <li><strong>実力診断テスト</strong>：10問のクイズで、今のレベルに合った学年を提案します。</li>
+  <li><strong>カリキュラム選択</strong>：学年や漢検の級を選んで始められます。</li>
+</ul>
+<p>進み具合はブラウザに自動保存されます（同じブラウザ・同じ端末で続きから遊べます）。</p>
+
+<h2>島での遊びかた</h2>
+<ul>
+  <li><strong>移動</strong>：画面をドラッグ／スワイプ、またはWASDキー。漢字の看板や神社に近づくと調べられます。</li>
+  <li><strong>図鑑</strong>：2,136字の検索・学年別表示・付表（今日＝きょう、大人＝おとな等の特別な読み）・弱点レーダー。</li>
+  <li><strong>空書</strong>：お手本を見ながら指やマウスでなぞり書き。書き順と位置を判定し、折り鶴先生が助言します。記憶テストや熟語練習もあります。</li>
+  <li><strong>冒険・クエスト／アクション道場／音声道場／村／そっくり</strong>：クイズ、読み上げ、似た漢字の見分けなど、遊びながら復習できるモードが並んでいます。</li>
+  <li><strong>学年・漢検</strong>：学年や漢検の級ごとに漢字を一覧できます。</li>
+</ul>
+
+<h2>VR・カメラ操作について</h2>
+<div class="note">
+<p><strong>🥽 VRモードに入る</strong>ボタンは、WebXRに対応したVRヘッドセット（Meta Quest等）のブラウザで開いたときだけ表示されます。コントローラーのトリガー、または指のピンチで空書ができ、書き始め・書き終わりに振動します。iPhoneや通常のPCブラウザではこのボタンは表示されません。</p>
+<p>画面上部の「VR」ボタンは、通常画面でVR風の見え方を試すプレビューです（ヘッドセット用ではありません）。</p>
+<p><strong>カメラ手振り・体傾け操作</strong>は、カメラの許可をすると手の動きで筆を、体の傾きで回避を操作できます。許可しない場合はマウス・タッチ操作のまま遊べます。</p>
+</div>
+
+<h2>注意点</h2>
+<ul>
+  <li>インターネット接続が必要です（3D表示のライブラリを読み込みます）。</li>
+  <li>読み上げはブラウザの音声合成を使います（Chrome／Edge／Safari推奨）。</li>
+  <li>中学校・高校分の学年分け（中1・中2・中3・高校）は、常用漢字表に学年配当がないため、よく使われる順に分けた目安です。</li>
+  <li>「牙」など9字は、辞書と書き順データで画数の数え方が1画違う場合があります（流派差のある字です）。</li>
+  <li>不具合が出るかもしれません。実際にご使用の際に不具合がありましたら、紹介記事のコメント欄からお知らせください。</li>
+</ul>
+
+<h2>データの出典</h2>
+<ul>
+  <li>漢字の読み・画数・部首・学年配当：KANJIDIC2（Electronic Dictionary Research and Development Group、CC BY-SA 4.0）</li>
+  <li>例語：JMdict（同上、CC BY-SA 4.0）</li>
+  <li>書き順：KanjiVG（CC BY-SA 3.0）</li>
+  <li>ゲーム本体はGoogleのPillowfort／Geminiで作成し、点検・修正のうえ公開しています。</li>
+</ul>
+
+<a class="back" href="./">← 島へ戻る</a>
+</main>
+</body>
+</html>
