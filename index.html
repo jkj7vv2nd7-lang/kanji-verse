@@ -3402,5 +3402,30 @@
     enhanceQuests();
   })();
   </script>
+
+  <style>
+    @keyframes next-pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(201,59,43,.45); transform: scale(1); }
+      50% { box-shadow: 0 0 0 9px rgba(201,59,43,0); transform: scale(1.035); }
+    }
+    #btn-start-game, .modal-guide button, .quest-go { animation: next-pulse 1.8s ease-in-out infinite; }
+    #hud-menu-toggle.pulse { animation: next-pulse 1.8s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      #btn-start-game, .modal-guide button, .quest-go, #hud-menu-toggle.pulse { animation: none; }
+    }
+  </style>
+  <script>
+  (function () {
+    var btn = document.getElementById('hud-menu-toggle');
+    function sync() {
+      var seen = false;
+      try { seen = localStorage.getItem('kanji_verse_hint_seen') === '1'; } catch (e) {}
+      btn.classList.toggle('pulse', !seen && !document.body.classList.contains('hud-menu-open'));
+    }
+    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    btn.addEventListener('click', function () { setTimeout(sync, 50); });
+    sync();
+  })();
+  </script>
 </body>
 </html>
