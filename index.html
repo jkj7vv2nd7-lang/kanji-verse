@@ -3427,5 +3427,68 @@
     sync();
   })();
   </script>
+
+  <style>
+    @media (max-width: 860px) {
+      body.kusho-open .gesture-dock,
+      body.kusho-open .hud-status,
+      body.kusho-open #hud-menu-toggle,
+      body.kusho-open .hud-actions { display: none !important; }
+      body.kusho-open #kusho-toolbar { justify-content: center; }
+      body.kusho-open:not(.kusho-settings-open) #kusho-toolbar > *:not(#btn-kusho-next):not(#btn-kusho-close):not(#btn-kusho-clear):not(#btn-kusho-undo):not(#kusho-settings-toggle) { display: none !important; }
+      body.kusho-open.kusho-settings-open #kusho-toolbar { max-height: 46dvh; overflow-y: auto; }
+      #btn-kusho-next { min-height: 46px; font-size: 15px; }
+    }
+    #kusho-write-hint { display: none; position: fixed; left: 50%; transform: translateX(-50%); top: 24%; z-index: 57; pointer-events: none; background: rgba(34,28,25,.9); color: #faf4e6; padding: 12px 20px; border-radius: 99px; font-family: sans-serif; font-size: 16px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.35); white-space: nowrap; animation: next-pulse 1.8s ease-in-out infinite; }
+    body.kusho-open #kusho-write-hint.show { display: block; }
+  </style>
+  <div id="kusho-write-hint">✏️ ボードに指でなぞって書こう</div>
+  <script>
+  (function () {
+    var toolbar = document.getElementById('kusho-toolbar');
+    var hint = document.getElementById('kusho-write-hint');
+    var muralDone = false;
+    var toggle = document.createElement('button');
+    toggle.id = 'kusho-settings-toggle';
+    toggle.type = 'button';
+    toggle.className = 'kusho-mini-btn';
+    toggle.textContent = '⚙ 設定';
+    toggle.addEventListener('click', function () {
+      var open = document.body.classList.toggle('kusho-settings-open');
+      toggle.textContent = open ? '⚙ 設定を閉じる' : '⚙ 設定';
+    });
+    toolbar.insertBefore(toggle, toolbar.firstChild);
+    function isOpen() { return toolbar && getComputedStyle(toolbar).display !== 'none' && toolbar.offsetParent !== null; }
+    function sync() {
+      var open = isOpen();
+      var was = document.body.classList.contains('kusho-open');
+      document.body.classList.toggle('kusho-open', open);
+      if (open && !was) {
+        hint.classList.add('show');
+        if (window.innerWidth <= 860 && !muralDone) {
+          muralDone = true;
+          var mural = document.querySelector('[data-ksize="mural"]');
+          if (mural && !mural.classList.contains('active')) mural.click();
+        }
+        setTimeout(function () { hint.classList.remove('show'); }, 12000);
+      }
+      if (!open) { hint.classList.remove('show'); document.body.classList.remove('kusho-settings-open'); if (toggle.textContent !== '⚙ 設定') toggle.textContent = '⚙ 設定'; }
+    }
+    // observer disabled for debug
+    setInterval(sync, 500);
+    document.addEventListener('pointerdown', function (e) {
+      if (e.target && e.target.id === 'game-canvas') hint.classList.remove('show');
+    }, true);
+    // Close the menu sheet whenever a mode button is tapped.
+    document.querySelectorAll('.hud-actions .hud-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        document.body.classList.remove('hud-menu-open');
+        var tg = document.getElementById('hud-menu-toggle');
+        if (tg) tg.textContent = '☰ メニュー';
+      });
+    });
+    sync();
+  })();
+  </script>
 </body>
 </html>
