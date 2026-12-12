@@ -3330,7 +3330,7 @@
               var btns = document.querySelectorAll('.hud-actions .hud-btn');
               for (var i = 0; i < btns.length; i++) {
                 var t = btns[i].textContent.replace(/\s+/g, '');
-                if (t.indexOf('空書') >= 0) { btns[i].click(); break; }
+                if (t.indexOf('空書') >= 0) { btns[i].click(); document.body.classList.remove('hud-menu-open'); var tg = document.getElementById('hud-menu-toggle'); if (tg) tg.textContent = '☰ メニュー'; break; }
               }
             }, 350);
           });
