@@ -3252,6 +3252,23 @@
     </div>
   </div>
 
+  <script>
+  // KanjiVG stroke data is packed into one JSON file; serve per-kanji SVG requests from it.
+  (function () {
+    var origFetch = window.fetch.bind(window);
+    var packedPromise = null;
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      var m = url.match(/assets\/data\/kanjivg\/([0-9a-f]+)\.svg/);
+      if (!m) return origFetch(input, init);
+      if (!packedPromise) packedPromise = origFetch('assets/data/kanjivg.json').then(function (r) { return r.json(); });
+      return packedPromise.then(function (map) {
+        var svg = map[m[1]];
+        return new Response(svg || '', { status: svg ? 200 : 404, headers: { 'Content-Type': 'image/svg+xml' } });
+      });
+    };
+  })();
+  </script>
   <script type="module" src="dist/bundle.js"></script>
 </body>
 </html>
