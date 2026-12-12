@@ -12,7 +12,7 @@
   <meta property="og:description" content="常用漢字2,136字の3D学習ゲーム。図鑑・空書・冒険クエストで楽しく漢字を学ぼう。">
   <meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/kanji-verse/og-image.jpg">
   <meta property="og:type" content="website">
-  <meta name="app-version" content="2026-12-12-1500">
+  <meta name="app-version" content="2026-12-12-1600">
   <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
   {
     "imports": {
@@ -3281,13 +3281,17 @@
     var btn = document.getElementById('hud-menu-toggle');
     var hint = document.getElementById('hud-first-hint');
     function isMobile() { return window.innerWidth <= 860; }
+    var seenCache = null;
     function refresh() {
       var onTitle = document.body.classList.contains('on-title');
-      btn.style.display = (isMobile() && !onTitle) ? 'block' : 'none';
-      if (!isMobile()) document.body.classList.remove('hud-menu-open');
-      var seen = false;
-      try { seen = localStorage.getItem('kanji_verse_hint_seen') === '1'; } catch (e) {}
-      hint.style.display = (isMobile() && !onTitle && !seen && !document.body.classList.contains('hud-menu-open')) ? 'block' : 'none';
+      var btnDisplay = (isMobile() && !onTitle) ? 'block' : 'none';
+      if (btn.style.display !== btnDisplay) btn.style.display = btnDisplay;
+      if (!isMobile() && document.body.classList.contains('hud-menu-open')) document.body.classList.remove('hud-menu-open');
+      if (seenCache === null) {
+        try { seenCache = localStorage.getItem('kanji_verse_hint_seen') === '1'; } catch (e) { seenCache = false; }
+      }
+      var hintDisplay = (isMobile() && !onTitle && !seenCache && !document.body.classList.contains('hud-menu-open')) ? 'block' : 'none';
+      if (hint.style.display !== hintDisplay) hint.style.display = hintDisplay;
     }
     btn.addEventListener('click', function () {
       var open = document.body.classList.toggle('hud-menu-open');
@@ -3295,7 +3299,7 @@
       try { localStorage.setItem('kanji_verse_hint_seen', '1'); } catch (e) {}
       refresh();
     });
-    new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setInterval(refresh, 700);
     window.addEventListener('resize', refresh);
     refresh();
   })();
@@ -3338,7 +3342,8 @@
         }
       }
     }
-    new MutationObserver(syncModal).observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+    var modalObserver = new MutationObserver(syncModal);
+    document.querySelectorAll('.modal-backdrop').forEach(function (m) { modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] }); });
     syncModal();
   })();
   </script>
@@ -3399,7 +3404,8 @@
         });
       });
     }
-    new MutationObserver(enhanceQuests).observe(document.body, { childList: true, subtree: true });
+    var questRoot = document.getElementById('modal-retention');
+    if (questRoot) new MutationObserver(enhanceQuests).observe(questRoot, { childList: true, subtree: true });
     enhanceQuests();
   })();
   </script>
@@ -3423,7 +3429,7 @@
       try { seen = localStorage.getItem('kanji_verse_hint_seen') === '1'; } catch (e) {}
       btn.classList.toggle('pulse', !seen && !document.body.classList.contains('hud-menu-open'));
     }
-    new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setInterval(sync, 700);
     btn.addEventListener('click', function () { setTimeout(sync, 50); });
     sync();
   })();
@@ -3506,7 +3512,7 @@
     }
   </style>
 
-  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1500</div>
+  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1600</div>
   <button id="app-update-banner" type="button" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));z-index:90;cursor:pointer;min-height:46px;padding:10px 22px;border-radius:99px;border:none;background:#C93B2B;color:#fff;font-family:sans-serif;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35);">新しい版があります。タップして更新</button>
   <script>
   (function () {
