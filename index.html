@@ -12,7 +12,7 @@
   <meta property="og:description" content="常用漢字2,136字の3D学習ゲーム。図鑑・空書・冒険クエストで楽しく漢字を学ぼう。">
   <meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/kanji-verse/og-image.jpg">
   <meta property="og:type" content="website">
-  <meta name="app-version" content="2026-12-12-1410">
+  <meta name="app-version" content="2026-12-12-1420">
   <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
   {
     "imports": {
@@ -3506,7 +3506,7 @@
     }
   </style>
 
-  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1410</div>
+  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1420</div>
   <button id="app-update-banner" type="button" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));z-index:90;cursor:pointer;min-height:46px;padding:10px 22px;border-radius:99px;border:none;background:#C93B2B;color:#fff;font-family:sans-serif;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35);">新しい版があります。タップして更新</button>
   <script>
   (function () {
@@ -3555,5 +3555,69 @@
       body.kusho-open .kusho-header-bar { border-radius: 14px; }
     }
   </style>
+
+  <style>
+    #kusho-drawer-handle { display: none; }
+    @media (max-width: 860px) {
+      body.kusho-open #kusho-toolbar { transform: translateY(-50%) translateX(calc(100% + 16px)); transition: transform .28s ease; }
+      body.kusho-open.kusho-drawer-open #kusho-toolbar { transform: translateY(-50%) translateX(0); }
+      body.kusho-open #kusho-top-wrap { transform: translateX(calc(-100% - 16px)); transition: transform .28s ease; }
+      body.kusho-open.kusho-drawer-open #kusho-top-wrap { transform: translateX(0); }
+      body.kusho-open #kusho-drawer-handle {
+        display: flex; align-items: center; justify-content: center;
+        position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 56;
+        width: 30px; min-height: 104px; padding: 8px 2px; cursor: pointer;
+        border: 1.5px solid rgba(45,34,28,.35); border-right: none; border-radius: 12px 0 0 12px;
+        background: rgba(250,245,232,.96); color: #7A2E22; font-family: sans-serif;
+        font-size: 13px; font-weight: 700; writing-mode: vertical-rl; box-shadow: -3px 3px 10px rgba(20,14,10,.25);
+      }
+    }
+  </style>
+  <button id="kusho-drawer-handle" type="button" aria-label="設定パネルを開く">◀ 設定</button>
+  <script>
+  (function () {
+    var handle = document.getElementById('kusho-drawer-handle');
+    function setDrawer(open) {
+      document.body.classList.toggle('kusho-drawer-open', open);
+      handle.textContent = open ? '▶ 閉じる' : '◀ 設定';
+    }
+    handle.addEventListener('click', function () {
+      setDrawer(!document.body.classList.contains('kusho-drawer-open'));
+    });
+    var startX = null, startY = null;
+    document.addEventListener('touchstart', function (e) {
+      if (!document.body.classList.contains('kusho-open')) return;
+      var t = e.changedTouches[0];
+      startX = t.clientX; startY = t.clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (startX === null || !document.body.classList.contains('kusho-open')) return;
+      var t = e.changedTouches[0];
+      var dx = t.clientX - startX, dy = Math.abs(t.clientY - startY);
+      var fromRightEdge = startX > window.innerWidth - 36;
+      if (dy < 60 && fromRightEdge && dx < -40) setDrawer(true);
+      else if (dy < 60 && document.body.classList.contains('kusho-drawer-open') && dx > 60) setDrawer(false);
+      startX = null;
+    }, { passive: true });
+  })();
+  </script>
+
+  <script>
+  (function () {
+    setInterval(function () {
+      if (!document.body.classList.contains('kusho-open')) return;
+      var info = document.getElementById('kusho-kanji-info');
+      if (!info) return;
+      var m = info.textContent.match(/(\d+)\s*\/\s*(\d+)\s*画/);
+      if (m && +m[1] >= +m[2] && +m[2] > 0 && !document.body.classList.contains('kusho-drawer-open')) {
+        document.body.classList.add('kusho-drawer-open');
+        var handle = document.getElementById('kusho-drawer-handle');
+        if (handle) handle.textContent = '▶ 閉じる';
+        var next = document.getElementById('btn-kusho-next');
+        if (next) next.style.animation = 'next-pulse 1.8s ease-in-out infinite';
+      }
+    }, 700);
+  })();
+  </script>
 </body>
 </html>
