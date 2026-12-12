@@ -3495,5 +3495,14 @@
     body.kusho-open #touch-gamepad,
     body.modal-open #touch-gamepad { display: none !important; }
   </style>
+
+  <style>
+    #kusho-write-hint { left: 12px; right: 12px; transform: none; text-align: center; white-space: normal; }
+    @media (max-width: 860px) {
+      body.kusho-open .toast-banner { bottom: auto !important; top: 128px !important; }
+      body.kusho-open #crane-dialogue { display: none !important; }
+      body.kusho-open #kusho-toolbar { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+    }
+  </style>
 </body>
 </html>
