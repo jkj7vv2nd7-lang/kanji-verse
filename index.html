@@ -12,7 +12,7 @@
   <meta property="og:description" content="常用漢字2,136字の3D学習ゲーム。図鑑・空書・冒険クエストで楽しく漢字を学ぼう。">
   <meta property="og:image" content="https://jkj7vv2nd7-lang.github.io/kanji-verse/og-image.jpg">
   <meta property="og:type" content="website">
-  <meta name="app-version" content="2026-12-12-1700">
+  <meta name="app-version" content="2026-12-12-1800">
   <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
   {
     "imports": {
@@ -2331,13 +2331,15 @@
         <ruby>温<rt>あたた</rt></ruby>かな<ruby>陽光<rt>ようこう</rt></ruby>と<ruby>風<rt>かぜ</rt></ruby>に<ruby>包<rt>つつ</rt></ruby>まれた<ruby>空<rt>そら</rt></ruby>の<ruby>学舎<rt>まなびや</rt></ruby>。<br>
         <ruby>空中<rt>くうちゅう</rt></ruby><ruby>筆画<rt>ひっかく</rt></ruby>「<ruby>空書<rt>くうしょ</rt></ruby>ボード」・<ruby>記憶<rt>きおく</rt></ruby>の<ruby>島<rt>しま</rt></ruby>・<ruby>自由探索<rt>じゆうたんさく</rt></ruby>で<ruby>漢字<rt>かんじ</rt></ruby>を<ruby>旅<rt>たび</rt></ruby>しよう。
       </p>
+      <p class="title-guide">まずは赤い「旅を始める」を押そう</p>
       <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;align-items:center;">
         <button id="btn-start-game" class="btn-primary" type="button" aria-label="旅を始める Start" data-action="start">
           <span id="btn-start-label"><ruby>旅<rt>たび</rt></ruby>を<ruby>始<rt>はじ</rt></ruby>める</span>
         </button>
         <button id="btn-guest-quickplay" class="hud-btn active" type="button" style="min-height:46px;padding:8px 16px;font-size:14px;">⚡ ゲスト2<ruby>分<rt>ふん</rt></ruby><ruby>体験<rt>たいけん</rt></ruby></button>
       </div>
-      <div class="title-footer">
+      <button id="btn-title-more" class="hud-btn title-more-btn" type="button" aria-expanded="false" aria-controls="title-more-panel">おうちの人・せってい ▾</button>
+      <div class="title-footer" id="title-more-panel" hidden>
         <button id="btn-title-placement" class="hud-btn" type="button">🎯 <ruby>実力診断<rt>じつりょくしんだん</rt></ruby>テスト</button>
         <button id="btn-title-curriculum" class="hud-btn" type="button">🎓 カリキュラム<ruby>選択<rt>せんたく</rt></ruby></button>
         <button id="btn-title-dashboard" class="hud-btn" type="button">📊 <ruby>保護者<rt>ほごしゃ</rt></ruby>・<ruby>先生<rt>せんせい</rt></ruby></button>
@@ -2367,7 +2369,7 @@
 
       <div class="hud-actions" style="max-width:780px;">
         <button id="btn-open-retention" class="hud-btn active" type="button">🧭 <ruby>冒険<rt>ぼうけん</rt></ruby>・クエスト</button>
-        <button id="btn-open-social" class="hud-btn" type="button">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・<ruby>協力<rt>きょうりょく</rt></ruby></button>
+        <button id="btn-open-social" class="hud-btn" type="button">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・ボス</button>
         <button id="btn-open-dashboard" class="hud-btn" type="button">📊 <ruby>先生<rt>せんせい</rt></ruby>・<ruby>分析<rt>ぶんせき</rt></ruby></button>
         <button id="btn-open-snapshot" class="hud-btn" type="button">📸 <ruby>島<rt>しま</rt></ruby>をシェア</button>
         <button id="btn-open-photo-weather" class="hud-btn" type="button">🌤️ <ruby>天気<rt>てんき</rt></ruby>・フォト</button>
@@ -2386,7 +2388,7 @@
         <button id="btn-camera-motion" class="hud-btn" type="button" title="Webカメラによる手振り・体傾け操作（MediaPipe）を切替">📷 カメラ手振り・体傾け操作を有効化</button>
         <button id="btn-enter-webxr" class="hud-btn active" type="button" style="display:none;" title="WebXRヘッドセットでVR空間に入る">🥽 VRモードに入る</button>
         <button id="btn-furigana" class="hud-btn active" type="button">🌐 日本語(ふりがな)</button>
-        <button id="btn-vr-mode" class="hud-btn" type="button">VR</button>
+        <button id="btn-vr-mode" class="hud-btn" type="button" title="VRヘッドセットなしで見え方を試す表示です">VRプレビュー</button>
         <button id="btn-calibration" class="hud-btn" type="button"><ruby>調整<rt>ちょうせい</rt></ruby></button>
         <button id="btn-settings" class="hud-btn" type="button"><ruby>設定<rt>せってい</rt></ruby></button>
       </div>
@@ -2646,19 +2648,19 @@
       <div class="setting-row">
         <div>
           <div class="setting-label">🌐 UI言語 / Language Mode</div>
-          <div class="setting-desc">日本語 / ふりがな付き日本語 / English を切り替え</div>
+          <div class="setting-desc">日本語 / ふりがな付き日本語 / English（タイトルと一部の画面だけ英語になります）</div>
         </div>
         <div style="display:flex;gap:4px;flex-wrap:wrap;">
           <button class="hud-btn ui-lang-btn" data-lang="ja" type="button">日本語</button>
           <button class="hud-btn ui-lang-btn active" data-lang="ja_furigana" type="button">ふりがな付き</button>
-          <button class="hud-btn ui-lang-btn" data-lang="en" type="button">English</button>
+          <button class="hud-btn ui-lang-btn" data-lang="en" type="button">English（一部）</button>
         </div>
       </div>
 
       <div class="setting-row">
         <div>
           <div class="setting-label">✋ 利き手モード (Left / Right-Handed)</div>
-          <div class="setting-desc">3D腕時計・弓道ミニゲーム・空書ボードのカメラ位置を左右自動反転します。</div>
+          <div class="setting-desc">3D腕時計・弓道ミニゲームと、空書の設定パネルの位置を左右反転します。</div>
         </div>
         <div style="display:flex;gap:4px;">
           <button class="hud-btn handed-btn active" data-hand="right" type="button">右利き (Right)</button>
@@ -2669,7 +2671,7 @@
       <div class="setting-row">
         <div>
           <div class="setting-label">🧒 キッズセーフモード (Kid-Safe Mode)</div>
-          <div class="setting-desc">メニューを簡潔にし、ボタンや的を大きくして優しい褒め言葉で案内します。</div>
+          <div class="setting-desc">ボタンや文字・的を大きくして、優しい褒め言葉で案内します。</div>
         </div>
         <button id="btn-setting-kidsafe" class="hud-btn" type="button">OFF</button>
       </div>
@@ -2677,7 +2679,7 @@
       <div class="setting-row">
         <div>
           <div class="setting-label">🎓 高校生・大人チャレンジモード</div>
-          <div class="setting-desc">マスコット会話を省略し、新聞頻出漢字や四字熟語に特化します。</div>
+          <div class="setting-desc">「対戦・ボス」の大人チャレンジで、新聞頻出漢字や四字熟語に取り組みます。</div>
         </div>
         <button id="btn-setting-adult" class="hud-btn" type="button">OFF</button>
       </div>
@@ -2685,7 +2687,7 @@
       <div class="setting-row">
         <div>
           <div class="setting-label">🎨 色覚多様性パレット (Colorblind-Safe)</div>
-          <div class="setting-desc">見やすい配色パレットを選択できます。</div>
+          <div class="setting-desc">画面のボタンや目印の色を、見分けやすい配色に変えます。</div>
         </div>
         <select id="select-setting-colorblind" class="zukan-select">
           <option value="none">標準 (Default)</option>
@@ -2768,6 +2770,8 @@
         <span id="setting-input-mode-status" class="kanken-badge" style="font-size:12px;">🖱️ マウス・キーボード</span>
       </div>
 
+      <details class="settings-fold">
+        <summary style="cursor:pointer;min-height:44px;padding:10px 4px;font-weight:800;font-size:14px;">🛠️ おうちの人・開発者向け（ふだんは開かなくてOK）</summary>
       <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
@@ -2791,6 +2795,7 @@
         </div>
       </div>
 
+      </details>
       <div class="privacy-notice-box">
         🔒 <strong>プライバシー通知 (Privacy Notice):</strong><br>
         本アプリはすべての学習記録・プロファイル・バグ報告を<strong>お使いの端末内のみ</strong>に保存します。個人情報やカメラ映像・音声データが外部サーバーへ保存またはアップロードされることは一切ありません。<br>
@@ -3044,14 +3049,14 @@
   <div id="modal-social" class="modal-backdrop">
     <div class="washi-panel modal-card wide" style="max-width:860px;">
       <div class="modal-header">
-        <h2 class="modal-title">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・<ruby>協力教室<rt>きょうりょくきょうしつ</rt></ruby>・スタンプ<ruby>帳<rt>ちょう</rt></ruby></h2>
+        <h2 class="modal-title">⚔️ <ruby>対戦<rt>たいせん</rt></ruby>・ボス・スタンプ<ruby>帳<rt>ちょう</rt></ruby></h2>
         <button class="hud-btn modal-close" data-close="modal-social" type="button"><ruby>閉<rt>と</rt></ruby>じる</button>
       </div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
         <button class="kusho-mini-btn social-tab-btn active" data-stab="ghost" type="button">👻 ゴースト対戦</button>
-        <button class="kusho-mini-btn social-tab-btn" data-stab="coop" type="button">🏫 協力教室ボス</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="coop" type="button">🐉 ひとりでボス退治</button>
         <button class="kusho-mini-btn social-tab-btn" data-stab="stamps" type="button">💮 デイリースタンプ帳</button>
-        <button class="kusho-mini-btn social-tab-btn" data-stab="leaderboard" type="button">🤝 クラス応援ボード</button>
+        <button class="kusho-mini-btn social-tab-btn" data-stab="leaderboard" type="button">🤝 れんしゅう記録ボード</button>
         <button class="kusho-mini-btn social-tab-btn" data-stab="adult" type="button">🎯 高校・大人チャレンジ</button>
       </div>
       <div id="social-modal-body"></div>
@@ -3276,7 +3281,7 @@
   <script type="module" src="dist/bundle.js"></script>
 
   <button id="hud-menu-toggle" type="button" aria-label="メニューを開く" style="display:none;position:fixed;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));z-index:60;pointer-events:auto;cursor:pointer;min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid rgba(45,34,28,.35);background:rgba(250,245,232,.95);color:#231c18;font-family:sans-serif;font-size:14px;font-weight:700;box-shadow:0 3px 10px rgba(20,14,10,.25);">☰ メニュー</button>
-  <div id="hud-first-hint" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(170px,env(safe-area-inset-bottom));z-index:59;pointer-events:none;background:rgba(34,28,25,.88);color:#faf4e6;padding:10px 18px;border-radius:99px;font-family:sans-serif;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;">「☰ メニュー」→「冒険・クエスト」で始めよう</div>
+  <div id="hud-first-hint" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(170px,env(safe-area-inset-bottom));z-index:59;pointer-events:none;background:rgba(34,28,25,.88);color:#faf4e6;padding:10px 18px;border-radius:99px;font-family:sans-serif;font-size:14px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3);white-space:nowrap;">下の「✏️ 書く」から始めよう</div>
   <script>
   (function () {
     var btn = document.getElementById('hud-menu-toggle');
@@ -3319,7 +3324,9 @@
   (function () {
     function syncModal() {
       var open = document.querySelector('.modal-backdrop.open');
-      document.body.classList.toggle('modal-open', !!open);
+      if (document.body.classList.contains('modal-open') !== !!open) {
+        document.body.classList.toggle('modal-open', !!open);
+      }
       if (open && open.id === 'modal-retention' && !open.querySelector('.modal-guide')) {
         var body = open.querySelector('.modal-card');
         var header = open.querySelector('.modal-header');
@@ -3335,7 +3342,9 @@
               document.body.classList.add('hud-menu-open');
               var btns = document.querySelectorAll('.hud-actions .hud-btn');
               for (var i = 0; i < btns.length; i++) {
-                var t = btns[i].textContent.replace(/\s+/g, '');
+                var cl = btns[i].cloneNode(true);
+                cl.querySelectorAll('rt, rp').forEach(function (n) { n.remove(); });
+                var t = cl.textContent.replace(/\s+/g, '');
                 if (t.indexOf('空書') >= 0) { btns[i].click(); document.body.classList.remove('hud-menu-open'); var tg = document.getElementById('hud-menu-toggle'); if (tg) tg.textContent = '☰ メニュー'; break; }
               }
             }, 350);
@@ -3343,8 +3352,8 @@
         }
       }
     }
-    var modalObserver = new MutationObserver(syncModal);
-    document.querySelectorAll('.modal-backdrop').forEach(function (m) { modalObserver.observe(m, { attributes: true, attributeFilter: ['class'] }); });
+    // Polling only (no DOM mutation observer): subtree watching froze desktop PCs.
+    setInterval(syncModal, 700);
     syncModal();
   })();
   </script>
@@ -3374,7 +3383,9 @@
         document.body.classList.add('hud-menu-open');
         var btns = document.querySelectorAll('.hud-actions .hud-btn');
         for (var i = 0; i < btns.length; i++) {
-          var t = btns[i].textContent.replace(/\s+/g, '');
+          var cl = btns[i].cloneNode(true);
+          cl.querySelectorAll('rt, rp').forEach(function (n) { n.remove(); });
+          var t = cl.textContent.replace(/\s+/g, '');
           if (t.indexOf(word) >= 0) {
             btns[i].click();
             document.body.classList.remove('hud-menu-open');
@@ -3405,8 +3416,13 @@
         });
       });
     }
-    var questRoot = document.getElementById('modal-retention');
-    if (questRoot) new MutationObserver(enhanceQuests).observe(questRoot, { childList: true, subtree: true });
+    // Polling only (no DOM mutation observer): subtree watching froze desktop PCs.
+    // enhanceQuests() is a no-op for already-enhanced cards (dataset guard),
+    // and we skip it entirely while the retention modal is closed.
+    setInterval(function () {
+      var root = document.getElementById('modal-retention');
+      if (root && root.classList.contains('open')) enhanceQuests();
+    }, 700);
     enhanceQuests();
   })();
   </script>
@@ -3514,7 +3530,7 @@
     }
   </style>
 
-  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1700</div>
+  <div id="app-version-label" style="position:fixed;left:10px;bottom:max(8px,env(safe-area-inset-bottom));z-index:30;pointer-events:none;font-family:sans-serif;font-size:11px;color:rgba(250,244,230,.75);text-shadow:0 1px 3px rgba(0,0,0,.6);">版 2026-12-12-1800</div>
   <button id="app-update-banner" type="button" style="display:none;position:fixed;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));z-index:90;cursor:pointer;min-height:46px;padding:10px 22px;border-radius:99px;border:none;background:#C93B2B;color:#fff;font-family:sans-serif;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.35);">新しい版があります。タップして更新</button>
   <script>
   (function () {
@@ -3653,7 +3669,7 @@
     <button type="button" data-core="冒険・クエスト">🗺️ 冒険する</button>
     <button type="button" class="core-more" id="core-more-btn">☰ その他</button>
   </div>
-  <div id="more-sheet"><h3>その他の機能</h3><div class="more-grid"></div></div>
+  <div id="more-sheet" role="dialog" aria-label="その他の機能"><div class="more-head"><h3>その他の機能</h3><button type="button" id="more-sheet-close" aria-label="その他の機能を閉じる">✕ 閉じる</button></div><p class="more-guide">やりたいものを1つ選んでね。まよったら「✏️ 書く」がおすすめ。</p><div class="more-grid"></div></div>
   <script>
   (function () {
     var sheet = document.getElementById('more-sheet');
@@ -3661,34 +3677,183 @@
     function hudButtons() {
       return Array.from(document.querySelectorAll('.hud-actions button'));
     }
+    function cleanLabel(el) {
+      var clone = el.cloneNode(true);
+      clone.querySelectorAll('rt, rp').forEach(function (n) { n.remove(); });
+      return clone.textContent.replace(/\s+/g, '');
+    }
     function clickHud(text) {
-      var b = hudButtons().find(function (x) { return x.textContent.includes(text); });
+      // Ruby readings are part of textContent (冒険ぼうけん・クエスト), so
+      // matching the plain label against raw textContent never hits.
+      var b = hudButtons().find(function (x) { return cleanLabel(x).includes(text); });
       if (b) b.click();
     }
     document.querySelectorAll('#core-dock [data-core]').forEach(function (b) {
       b.addEventListener('click', function () {
         sheet.classList.remove('open');
+        document.body.classList.remove('more-sheet-open');
         clickHud(b.dataset.core);
       });
     });
+    var CORE_IDS = { 'btn-kusho-toggle': 1, 'btn-open-zukan': 1, 'btn-open-retention': 1 };
+    function setSheet(open) {
+      sheet.classList.toggle('open', open);
+      document.body.classList.toggle('more-sheet-open', open);
+      var mb = document.getElementById('core-more-btn');
+      if (mb) mb.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    document.getElementById('more-sheet-close').addEventListener('click', function () { setSheet(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sheet.classList.contains('open')) setSheet(false);
+    });
     document.getElementById('core-more-btn').addEventListener('click', function () {
-      if (sheet.classList.contains('open')) { sheet.classList.remove('open'); return; }
+      if (sheet.classList.contains('open')) { setSheet(false); return; }
       grid.innerHTML = '';
       hudButtons().forEach(function (src) {
-        if (src.offsetParent === null && getComputedStyle(src).display === 'none') return;
-        var label = src.textContent.trim();
+        if (CORE_IDS[src.id]) return; // already on the core dock: do not duplicate
+        if (getComputedStyle(src).display === 'none') return; // e.g. WebXR entry when unsupported
+        // Strip ruby readings: textContent would give e.g. 対戦たいせん・ボス.
+        var clone = src.cloneNode(true);
+        clone.querySelectorAll('rt, rp').forEach(function (n) { n.remove(); });
+        var label = clone.textContent.replace(/\s+/g, ' ').trim();
         if (!label) return;
         var b = document.createElement('button');
         b.type = 'button';
         b.textContent = label;
         b.addEventListener('click', function () {
-          sheet.classList.remove('open');
+          setSheet(false);
           src.click();
         });
         grid.appendChild(b);
       });
-      sheet.classList.add('open');
+      setSheet(true);
     });
+  })();
+  </script>
+
+  <style>
+    /* ===== Brush-up: one clear next step, folded options, honest panels ===== */
+    .title-guide { margin: 10px 0 12px; font-family: sans-serif; font-size: 15px; font-weight: 800; color: #8c2f21; }
+    .title-more-btn { margin-top: 14px; min-height: 44px; padding: 8px 18px; font-size: 13.5px; opacity: .92; }
+    #title-more-panel[hidden] { display: none !important; }
+    #title-more-panel { margin-top: 10px; }
+    /* Panel open: hide background controls so the next step is unambiguous */
+    body.modal-open .hud-top,
+    body.modal-open #core-dock,
+    body.modal-open #more-sheet,
+    body.modal-open #kusho-drawer-handle,
+    body.kusho-open #more-sheet,
+    body.more-sheet-open #core-dock,
+    body.more-sheet-open #touch-gamepad,
+    body.modal-open .zone-action-panel,
+    body.kusho-open .zone-action-panel,
+    body.more-sheet-open .zone-action-panel,
+    body.more-sheet-open .gesture-dock { display: none !important; }
+    #more-sheet .more-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    #more-sheet .more-head h3 { margin: 2px 4px; }
+    #more-sheet-close { min-height: 44px; padding: 8px 16px; border-radius: 99px; border: 1.5px solid rgba(45,34,28,.4); background: #fffdf6; font-family: sans-serif; font-size: 14px; font-weight: 800; cursor: pointer; }
+    #more-sheet .more-guide { margin: 4px 4px 10px; font-family: sans-serif; font-size: 13.5px; font-weight: 700; color: #5a4310; }
+    /* Guest banner had no hiding CSS at all: it sat in the page flow always. */
+    #guest-demo-banner { display: none; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 65; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 99px; background: rgba(34,28,25,.92); color: #faf4e6; font-family: sans-serif; font-size: 13px; font-weight: 700; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+    #guest-demo-banner.visible { display: flex; }
+    /* Display-only cards must not look tappable; tappable quest cards keep their pill */
+    .ret-card:not(button):not(.quest-tappable) { cursor: default; }
+
+    /* ===== Accessibility settings: real effects (were class-only no-ops) ===== */
+    body.dyslexic-spacing { letter-spacing: .06em; word-spacing: .12em; }
+    body.dyslexic-spacing p, body.dyslexic-spacing .ret-card, body.dyslexic-spacing .setting-desc,
+    body.dyslexic-spacing .modal-card { line-height: 1.9 !important; }
+    body.high-contrast { --ink-main: #000; --ink-soft: #1f1a16; --border-ink: rgba(0,0,0,.85); --vermilion: #a51f10; --jade: #0c5a46; --indigo: #12294d; }
+    body.high-contrast .washi-panel, body.high-contrast .ret-card, body.high-contrast button,
+    body.high-contrast input, body.high-contrast select { border-width: 2.5px !important; }
+    body.high-contrast :focus-visible { outline: 4px solid #000; outline-offset: 2px; }
+    body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+      animation: none !important; transition: none !important; scroll-behavior: auto !important;
+    }
+    body.kid-safe-mode button { min-height: 52px !important; font-size: 16px !important; }
+    body.kid-safe-mode .ret-card, body.kid-safe-mode .setting-desc, body.kid-safe-mode .title-sub { font-size: 15.5px !important; line-height: 1.75; }
+    body.kid-safe-mode #core-dock button { min-height: 64px !important; font-size: 19px !important; }
+    /* Colour-vision palettes: shift UI accents to distinguishable hues */
+    body.cb-protanopia { --vermilion: #0072b2; --vermilion-glow: #0090d8; --jade: #e69f00; --gold: #56b4e9; }
+    body.cb-deuteranopia { --vermilion: #0072b2; --vermilion-glow: #0090d8; --jade: #cc79a7; --gold: #f0e442; }
+    body.cb-tritanopia { --vermilion: #d55e00; --vermilion-glow: #e67a1f; --jade: #009e73; --indigo: #cc79a7; }
+    /* Single-switch scanning: make the scanned item unmistakable */
+    .switch-scan-focus { outline: 5px solid #c93b2b !important; outline-offset: 3px; box-shadow: 0 0 0 9px rgba(201,59,43,.35) !important; }
+    /* Left-handed: kusho settings drawer moves to the left edge (phone) */
+    @media (max-width: 860px) {
+      body.left-handed.kusho-open #kusho-drawer-handle { right: auto; left: 0; border-right: 1.5px solid rgba(45,34,28,.35); border-left: none; border-radius: 0 12px 12px 0; box-shadow: 3px 3px 10px rgba(20,14,10,.25); }
+      body.left-handed.kusho-open #kusho-toolbar { right: auto; left: 8px; transform: translateY(-50%) translateX(calc(-100% - 16px)); }
+      body.left-handed.kusho-open.kusho-drawer-open #kusho-toolbar { transform: translateY(-50%) translateX(0); }
+      body.left-handed.kusho-open #kusho-top-wrap { left: auto; right: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #core-dock button.next-pulse, .next-pulse { animation: none !important; }
+    }
+  </style>
+  <script>
+  (function () {
+    // Title: fold adult/settings buttons; keep one pulsing next step.
+    var moreBtn = document.getElementById('btn-title-more');
+    var panel = document.getElementById('title-more-panel');
+    if (moreBtn && panel) {
+      moreBtn.addEventListener('click', function () {
+        var open = panel.hasAttribute('hidden');
+        if (open) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        moreBtn.textContent = open ? 'おうちの人・せってい ▴' : 'おうちの人・せってい ▾';
+      });
+    }
+    // Pressing any real button on the title screen must never also start the game.
+    document.querySelectorAll('#title-screen button').forEach(function (b) {
+      b.addEventListener('click', function (e) { e.stopPropagation(); });
+    });
+    // Stroke debugger (developer overlay): wire its previously dead controls.
+    var dbg = document.getElementById('stroke-debugger-overlay');
+    var dbgClose = document.getElementById('btn-close-stroke-debugger');
+    if (dbg && dbgClose) dbgClose.addEventListener('click', function () { dbg.style.display = 'none'; dbg.classList.remove('open'); });
+    var zSlider = document.getElementById('dbg-z-slider');
+    var zReadout = document.getElementById('dbg-z-pinch');
+    function syncZ() {
+      if (!zSlider || !zReadout) return;
+      var v = Number(zSlider.value);
+      zReadout.textContent = (v >= 0 ? '+' : '') + v.toFixed(1) + 'cm / ' + (v <= -1.5 ? '描画中' : v >= 2.5 ? '解除' : '中間');
+    }
+    if (zSlider) { zSlider.addEventListener('input', syncZ); syncZ(); }
+    var zReset = document.getElementById('btn-dbg-z-reset');
+    if (zReset && zSlider) zReset.addEventListener('click', function () { zSlider.value = '4.5'; syncZ(); });
+  })();
+  </script>
+
+  <script>
+  (function () {
+    // Long tab bars overwhelm children: show the first few, fold the rest
+    // behind one toggle. The active tab is always visible.
+    function foldTabs(modalId, btnClass, keep) {
+      var modal = document.getElementById(modalId);
+      if (!modal) return;
+      var tabs = Array.from(modal.querySelectorAll('.' + btnClass));
+      if (tabs.length <= keep + 1) return;
+      var bar = tabs[0].parentElement;
+      var expanded = false;
+      var toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'kusho-mini-btn tab-fold-toggle';
+      toggle.setAttribute('aria-expanded', 'false');
+      function apply() {
+        tabs.forEach(function (t, i) {
+          var show = expanded || i < keep || t.classList.contains('active');
+          t.style.display = show ? '' : 'none';
+        });
+        toggle.textContent = expanded ? '▴ たたむ' : 'ほかの遊び ▾';
+        toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+      toggle.addEventListener('click', function () { expanded = !expanded; apply(); });
+      tabs.forEach(function (t) { t.addEventListener('click', function () { setTimeout(apply, 30); }); });
+      bar.appendChild(toggle);
+      apply();
+    }
+    foldTabs('modal-village', 'village-tab-btn', 4);
+    foldTabs('modal-retention', 'retention-tab-btn', 4);
   })();
   </script>
 </body>
