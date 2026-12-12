@@ -3341,5 +3341,66 @@
     syncModal();
   })();
   </script>
+
+  <style>
+    @media (max-width: 860px) {
+      body.hud-menu-open .hud-actions {
+        position: fixed !important; top: 66px; left: 10px; right: 10px; z-index: 58;
+        max-height: 64dvh !important; overflow-y: auto !important;
+        background: rgba(250,245,232,.98); border: 1.5px solid rgba(45,34,28,.32);
+        border-radius: 16px; padding: 12px; box-shadow: 0 10px 30px rgba(20,14,10,.35);
+        pointer-events: auto;
+      }
+      body.hud-menu-open .hud-actions .hud-btn { min-height: 46px; font-size: 14px; }
+      #guest-demo-banner { padding-right: 128px !important; }
+    }
+    .ret-card.quest-tappable { cursor: pointer; }
+    .ret-card .quest-go { display: inline-block; margin-top: 6px; background: #C93B2B; color: #fff; border-radius: 99px; padding: 5px 14px; font-size: 13px; font-weight: 700; font-family: sans-serif; }
+  </style>
+  <script>
+  (function () {
+    var MODE_WORDS = ['空書', '図鑑', '音声道場', 'アクション', '村', 'そっくり', '学年'];
+    function goMode(word) {
+      var modal = document.querySelector('.modal-backdrop.open');
+      if (modal) { var c = modal.querySelector('.modal-close'); if (c) c.click(); }
+      setTimeout(function () {
+        document.body.classList.add('hud-menu-open');
+        var btns = document.querySelectorAll('.hud-actions .hud-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var t = btns[i].textContent.replace(/\s+/g, '');
+          if (t.indexOf(word) >= 0) {
+            btns[i].click();
+            document.body.classList.remove('hud-menu-open');
+            var tg = document.getElementById('hud-menu-toggle');
+            if (tg) tg.textContent = '☰ メニュー';
+            break;
+          }
+        }
+      }, 350);
+    }
+    function enhanceQuests() {
+      document.querySelectorAll('#modal-retention .ret-card').forEach(function (card) {
+        if (card.dataset.enhanced) return;
+        var text = card.textContent || '';
+        if (text.indexOf('進捗') < 0 || text.indexOf('受取済') >= 0) return;
+        var word = null;
+        for (var i = 0; i < MODE_WORDS.length; i++) { if (text.indexOf(MODE_WORDS[i]) >= 0) { word = MODE_WORDS[i]; break; } }
+        if (!word) word = '空書';
+        card.dataset.enhanced = '1';
+        card.classList.add('quest-tappable');
+        var go = document.createElement('span');
+        go.className = 'quest-go';
+        go.textContent = '▶ 押して始める（' + word + 'へ）';
+        card.appendChild(go);
+        card.addEventListener('click', function (e) {
+          if (e.target.closest('button')) return;
+          goMode(word);
+        });
+      });
+    }
+    new MutationObserver(enhanceQuests).observe(document.body, { childList: true, subtree: true });
+    enhanceQuests();
+  })();
+  </script>
 </body>
 </html>
